@@ -77,6 +77,9 @@
 
     if (fpsEnabled && fpsHud) {
         fpsHud.hidden = false;
+        if (prefersReducedMotion) {
+            fpsHud.appendChild(el('span', '', 'OS Reduce Motion: ON'));
+        }
     }
 
     function sampleFps(now) {
