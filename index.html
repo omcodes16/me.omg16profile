@@ -55,12 +55,15 @@
     <div id="intro-overlay" class="intro-overlay" aria-label="Loading portfolio">
         <div class="intro-book-wrap">
             <div class="intro-book" id="intro-book">
-                <!-- Inside spread revealed as cover swings open in 3D -->
+                <!-- Inside spread revealed as cover & paper sheets fan open in 3D -->
                 <div class="intro-inside" aria-hidden="true">
                     <span class="intro-inside-label">VOL. 01 · 2029</span>
                     <strong>Welcome!</strong>
-                    <p>Opening flip book…</p>
+                    <span class="intro-inside-bar"></span>
+                    <p>Let's flip through.</p>
                 </div>
+                <div class="intro-fan-sheet fan-1" aria-hidden="true"></div>
+                <div class="intro-fan-sheet fan-2" aria-hidden="true"></div>
 
                 <!-- Hinged front cover with photo & name -->
                 <div class="intro-cover" id="intro-cover">
@@ -189,13 +192,19 @@
 
                     <div class="flipbook" id="flipbook" tabindex="0" role="region"
                         aria-label="Interactive portfolio flip book. Use arrow keys, swipe horizontally, click corners, or use the buttons below.">
-                        <div class="flipbook-spine" aria-hidden="true"></div>
+                        <div class="flipbook-spine" aria-hidden="true">
+                            <span></span><span></span><span></span>
+                        </div>
+                        <div class="flipbook-tab" aria-hidden="true"></div>
 
                         <div class="flipbook-viewport" id="flipbook-viewport">
                             <!-- Current visible page -->
                             <article class="flip-page" id="flip-page-current" aria-live="polite"></article>
 
-                            <!-- Animated 3D turning leaf (created/triggered on page turn) -->
+                            <!-- Subtle flat shadow overlay during 3D turns -->
+                            <div class="flip-shade" id="flip-shade" aria-hidden="true"></div>
+
+                            <!-- Animated 3D turning leaf (also follows live horizontal drag!) -->
                             <div class="flip-leaf" id="flip-leaf" aria-hidden="true">
                                 <div class="flip-leaf-face flip-leaf-front" id="flip-leaf-front"></div>
                                 <div class="flip-leaf-face flip-leaf-back" id="flip-leaf-back"></div>
@@ -211,7 +220,10 @@
                         <div class="flipbook-controls">
                             <button type="button" class="paper-btn btn-white btn-sm" id="book-prev"
                                 aria-label="Previous page">← Prev</button>
-                            <span class="book-counter" id="book-counter">1 / 10</span>
+                            <div class="book-mid-controls">
+                                <div class="book-dots" id="book-dots" role="tablist" aria-label="Flip book pages"></div>
+                                <span class="book-counter" id="book-counter">1 / 10</span>
+                            </div>
                             <button type="button" class="paper-btn btn-yellow btn-sm" id="book-next"
                                 aria-label="Next page">Next →</button>
                         </div>
@@ -270,7 +282,7 @@
                 <div class="section-header">
                     <h2 id="achievements-heading" class="section-title">Achievements</h2>
                 </div>
-                <div class="grid-3" id="achievements-grid"></div>
+                <div class="achievements-grid" id="achievements-grid"></div>
 
                 <div class="grid-2 proof-photos">
                     <button type="button" class="paper-card card-white photo-card lightbox-trigger"
@@ -372,7 +384,7 @@
                     <div class="closing-spine" aria-hidden="true"></div>
                     <div class="closing-cover">
                         <span class="closing-label">BACK COVER</span>
-                        <p class="closing-title">To be continued... Sem 4</p>
+                        <p class="closing-title">To be continued...<br />Sem&nbsp;4</p>
                         <span class="closing-meta">Om Giri Goswami · B.Tech CSE · 2029</span>
                     </div>
                 </div>

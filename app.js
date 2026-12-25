@@ -52,7 +52,7 @@
     let fpsLowest = Infinity;
 
     const OPEN_START_MS = 0;
-    const INTRO_TOTAL_MS = 1850; // Total < 3 s (including brief real load)
+    const INTRO_TOTAL_MS = 1550; // Crisp 3D cover open + welcome beat (< 3 s total)
 
     function setLoadProgress(ratio) {
         const c = Math.max(0, Math.min(1, ratio));
@@ -328,6 +328,30 @@
     const cornerPrev = document.getElementById('corner-prev');
     const cornerNext = document.getElementById('corner-next');
     const bookCounter = document.getElementById('book-counter');
+    const flipShade = document.getElementById('flip-shade');
+    const bookDotsWrap = document.getElementById('book-dots');
+
+    function buildBookDots() {
+        if (!bookDotsWrap) return;
+        bookDotsWrap.replaceChildren();
+        bookPages.forEach((p, idx) => {
+            const dot = el('button', 'book-dot');
+            dot.type = 'button';
+            dot.setAttribute('role', 'tab');
+            dot.setAttribute('aria-label', `Go to page ${idx + 1}: ${p.title}`);
+            dot.addEventListener('click', () => goToPage(idx));
+            bookDotsWrap.appendChild(dot);
+        });
+    }
+
+    function populateLeafBack(idx) {
+        if (!flipLeafBack) return;
+        const p = bookPages[idx];
+        flipLeafBack.replaceChildren(
+            el('span', 'flip-back-label', p ? p.label : ''),
+            el('strong', 'flip-back-title', p ? p.title : '')
+        );
+    }
 
     function populatePage(container, idx) {
         const page = bookPages[idx];
@@ -335,12 +359,51 @@
         container.replaceChildren();
 
         const meta = el('div', 'page-meta');
-        meta.appendChild(el('span', '', page.label));
-        meta.appendChild(el('span', '', `${idx + 1} / ${bookPages.length}`));
+        meta.appendChild(el('span', '', idx === 0 ? 'Profile' : page.label));
+        const badge = el('span', 'page-badge-chip', idx === 0 ? 'CHAPTER 01' : `PG ${String(idx + 1).padStart(2, '0')}`);
+        meta.appendChild(badge);
         container.appendChild(meta);
 
+        // Bespoke two-column editorial Front Page (edge-to-edge vertical portrait!)
+        if (idx === 0) {
+            const grid = el('div', 'intro-page-grid');
+
+            const photoBox = el('div', 'intro-page-photo');
+            const img = document.createElement('img');
+            img.src = page.image;
+            img.alt = page.imageAlt || page.title;
+            img.draggable = false;
+            photoBox.appendChild(img);
+
+            const info = el('div', 'intro-page-info');
+            const nameHeading = el('h3', 'intro-page-name');
+            nameHeading.appendChild(document.createTextNode('Om Giri'));
+            nameHeading.appendChild(document.createElement('br'));
+            nameHeading.appendChild(document.createTextNode('Goswami'));
+
+            const facts = el('ul', 'intro-page-facts');
+            facts.appendChild(el('li', '', DATA.profile.degree));
+            facts.appendChild(el('li', '', DATA.profile.collegeShort));
+            facts.appendChild(el('li', '', `Class of ${DATA.profile.graduation}`));
+
+            const link = el('a', 'page-readmore', 'Read more');
+            link.href = page.target;
+
+            const hint = el('p', 'intro-page-hint', 'flip or swipe to explore →');
+
+            info.appendChild(nameHeading);
+            info.appendChild(facts);
+            info.appendChild(link);
+            info.appendChild(hint);
+
+            grid.appendChild(photoBox);
+            grid.appendChild(info);
+            container.appendChild(grid);
+            return;
+        }
+
         if (page.image) {
-            const media = el('div', page.isPortrait ? 'page-media page-media-portrait' : 'page-media');
+            const media = el('div', 'page-media');
             const img = document.createElement('img');
             img.src = page.image;
             img.alt = page.imageAlt || page.title;
@@ -370,6 +433,22 @@
         if (bookCounter) bookCounter.textContent = `${currentPageIdx + 1} / ${bookPages.length}`;
         if (bookPrevBtn) bookPrevBtn.disabled = currentPageIdx === 0;
         if (bookNextBtn) bookNextBtn.disabled = currentPageIdx === bookPages.length - 1;
+        if (cornerPrev) cornerPrev.disabled = currentPageIdx === 0;
+        if (cornerNext) cornerNext.disabled = currentPageIdx === bookPages.length - 1;
+        if (bookDotsWrap) {
+            Array.from(bookDotsWrap.children).forEach((dot, idx) => {
+                const active = idx === currentPageIdx;
+                dot.classList.toggle('is-active', active);
+                dot.setAttribute('aria-selected', String(active));
+            });
+        }
+    }
+
+    function pulsePageEnter() {
+        if (!flipPageCurrent || prefersReducedMotion) return;
+        flipPageCurrent.classList.remove('is-entering');
+        void flipPageCurrent.offsetWidth;
+        flipPageCurrent.classList.add('is-entering');
     }
 
     function goToPage(targetIdx) {
@@ -388,27 +467,27 @@
         isFlipping = true;
 
         populatePage(flipLeafFront, currentPageIdx);
-        flipLeafBack.replaceChildren(el('span', '', bookPages[clamped].label));
+        populateLeafBack(clamped);
+        populatePage(flipPageCurrent, clamped);
+        flipShade?.classList.add('is-active');
 
-        if (forward) {
-            populatePage(flipPageCurrent, clamped);
-            flipLeaf.className = 'flip-leaf is-next';
-        } else {
-            populatePage(flipPageCurrent, clamped);
-            flipLeaf.className = 'flip-leaf is-prev';
-        }
-
+        flipLeaf.style.transform = '';
+        flipLeaf.className = forward ? 'flip-leaf is-next' : 'flip-leaf is-prev';
         void flipLeaf.offsetWidth;
         flipLeaf.classList.add('is-animating');
 
         window.setTimeout(() => {
             currentPageIdx = clamped;
             flipLeaf.className = 'flip-leaf';
+            flipLeaf.style.transform = '';
+            flipShade?.classList.remove('is-active');
+            pulsePageEnter();
             updateBookControls();
             isFlipping = false;
-        }, 380);
+        }, 430);
     }
 
+    buildBookDots();
     populatePage(flipPageCurrent, 0);
     updateBookControls();
 
@@ -428,27 +507,53 @@
         }
     });
 
-    // Horizontal swipe / drag only (vertical swipe & mouse wheel continue scrolling the page!)
+    // Live 3D horizontal drag-follow (vertical swipe & mouse wheel still scroll the page!)
     const viewport = document.getElementById('flipbook-viewport');
     let dragStartX = 0;
     let dragStartY = 0;
     let trackingDrag = false;
     let lockedHorizontal = false;
+    let dragDir = 0; // 1 = forward, -1 = backward
+    let dragTarget = -1;
 
     viewport?.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('a, button')) return;
+        if (isFlipping || e.target.closest('a, button')) return;
         dragStartX = e.clientX;
         dragStartY = e.clientY;
         trackingDrag = true;
         lockedHorizontal = false;
+        dragDir = 0;
+        dragTarget = -1;
     });
 
     viewport?.addEventListener('pointermove', (e) => {
         if (!trackingDrag) return;
         const dx = e.clientX - dragStartX;
         const dy = e.clientY - dragStartY;
-        if (!lockedHorizontal && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+
+        if (!lockedHorizontal && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
             lockedHorizontal = true;
+            dragDir = dx < 0 ? 1 : -1;
+            dragTarget = currentPageIdx + dragDir;
+            if (dragTarget < 0 || dragTarget >= bookPages.length) {
+                dragTarget = -1;
+                return;
+            }
+            viewport.classList.add('is-dragging');
+            if (!prefersReducedMotion && flipLeaf && flipLeafFront && flipLeafBack) {
+                populatePage(flipLeafFront, currentPageIdx);
+                populateLeafBack(dragTarget);
+                populatePage(flipPageCurrent, dragTarget);
+                flipLeaf.className = 'flip-leaf is-dragging';
+                flipShade?.classList.add('is-active');
+            }
+        }
+
+        if (lockedHorizontal && dragTarget !== -1 && !prefersReducedMotion && flipLeaf) {
+            const width = Math.max(220, viewport.clientWidth);
+            const ratio = Math.max(0, Math.min(1, Math.abs(dx) / (width * 0.72)));
+            const angle = dragDir === 1 ? -ratio * 172 : -172 + ratio * 172;
+            flipLeaf.style.transform = `rotateY(${angle.toFixed(1)}deg)`;
         }
     });
 
@@ -457,17 +562,58 @@
         trackingDrag = false;
         const dx = e.clientX - dragStartX;
         const dy = e.clientY - dragStartY;
-        if ((lockedHorizontal || Math.abs(dx) > Math.abs(dy) * 1.2) && Math.abs(dx) >= 42) {
+        viewport?.classList.remove('is-dragging');
+
+        if (lockedHorizontal && dragTarget !== -1 && !prefersReducedMotion && flipLeaf) {
+            const commit = Math.abs(dx) >= 52;
+            isFlipping = true;
+            flipLeaf.className = dragDir === 1 ? 'flip-leaf is-next' : 'flip-leaf is-prev';
+            const finalTarget = commit ? dragTarget : currentPageIdx;
+            const endTransform = commit
+                ? dragDir === 1
+                    ? 'rotateY(-172deg)'
+                    : 'rotateY(0deg)'
+                : dragDir === 1
+                ? 'rotateY(0deg)'
+                : 'rotateY(-172deg)';
+
+            window.requestAnimationFrame(() => {
+                flipLeaf.style.transform = endTransform;
+            });
+
+            window.setTimeout(() => {
+                currentPageIdx = finalTarget;
+                populatePage(flipPageCurrent, currentPageIdx);
+                flipLeaf.className = 'flip-leaf';
+                flipLeaf.style.transform = '';
+                flipShade?.classList.remove('is-active');
+                if (commit) pulsePageEnter();
+                updateBookControls();
+                isFlipping = false;
+            }, 340);
+        } else if ((lockedHorizontal || Math.abs(dx) > Math.abs(dy) * 1.2) && Math.abs(dx) >= 48) {
             if (dx < 0) goToPage(currentPageIdx + 1);
             else goToPage(currentPageIdx - 1);
         }
+
         lockedHorizontal = false;
+        dragDir = 0;
+        dragTarget = -1;
     };
 
     viewport?.addEventListener('pointerup', finishDrag);
     viewport?.addEventListener('pointercancel', () => {
+        if (lockedHorizontal && dragTarget !== -1) {
+            populatePage(flipPageCurrent, currentPageIdx);
+            flipLeaf.className = 'flip-leaf';
+            flipLeaf.style.transform = '';
+            flipShade?.classList.remove('is-active');
+        }
+        viewport?.classList.remove('is-dragging');
         trackingDrag = false;
         lockedHorizontal = false;
+        dragDir = 0;
+        dragTarget = -1;
     });
 
     // "Open my work" flips to WeatherGPT (page 2) and scrolls to Projects
