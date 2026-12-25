@@ -701,7 +701,6 @@ html[data-intro="zooming"] body {
     height: calc(var(--bh) - 12px);
     transform-origin: left center;
     transform-style: preserve-3d;
-    will-change: transform;
 }
 
 .b3d-leaf-face {
@@ -718,12 +717,15 @@ html[data-intro="zooming"] body {
 }
 
 .b3d-leaf-front {
+    transform: translateZ(0.6px);
+    padding-left: clamp(16px, 2.5vw, 24px);
     border-radius: 2px 9px 9px 2px;
     background: linear-gradient(90deg, #EFE5CF 0%, #FAF4E6 9%, var(--white) 28%);
 }
 
 .b3d-leaf-back {
-    transform: rotateY(180deg);
+    transform: rotateY(180deg) translateZ(0.6px);
+    padding-right: clamp(16px, 2.5vw, 24px);
     border-radius: 9px 2px 2px 9px;
     background: linear-gradient(270deg, #EDE3CC 0%, #FAF4E6 9%, var(--white) 28%);
 }

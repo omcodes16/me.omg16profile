@@ -87,12 +87,12 @@
         './images/jec-resolve.jpg',
         './images/robot.jpg',
     ];
-    const INTRO_TOTAL_MS = 5200;
+    const INTRO_TOTAL_MS = 5400;
     const LEAF_WINDOWS = [
-        { start: 0.37, end: 0.51, target: -174 },
-        { start: 0.44, end: 0.58, target: -173 },
-        { start: 0.51, end: 0.65, target: -172 },
-        { start: 0.58, end: 0.72, target: -171 },
+        { start: 0.36, end: 0.48, target: -174 },
+        { start: 0.45, end: 0.57, target: -173 },
+        { start: 0.54, end: 0.66, target: -172 },
+        { start: 0.63, end: 0.75, target: -171 },
     ];
     const POP_CARD_TILTS = [-4, -1.5, 1, -1];
 
@@ -215,14 +215,14 @@
         const arrive = easeOutCubic(seg(t, 0.0, 0.21));
         const arriveBounce = easeOutBack(seg(t, 0.0, 0.22), 1.05);
 
-        // 2. Hardcover open (0.18 -> 0.42)
-        const openRaw = seg(t, 0.18, 0.42);
+        // 2. Hardcover open (0.16 -> 0.36 — finishes completely before Leaf 0 starts turning!)
+        const openRaw = seg(t, 0.16, 0.36);
         const openP = easeInOutCubic(openRaw);
         const coverAngle = lerp(0, -175, openP);
         // Hinge smoothly travels from front (+bdHalf) to flush beside back board (-bdHalf + 1.5)
         const coverZ = lerp(bdHalf, -bdHalf + 1.5, openP);
 
-        // 3. Leaf progress tracking
+        // 3. Leaf progress tracking (generous stagger prevents any two leaves intersecting)
         let turnedSum = 0;
         const leafStates = LEAF_WINDOWS.map((win, idx) => {
             const lp = easeInOutCubic(seg(t, win.start, win.end));
@@ -231,12 +231,10 @@
         });
         const avgTurned = turnedSum / LEAF_WINDOWS.length;
 
-        // 4. Parting book-cover curtains & 3D glide-to-dock transition (0.80 -> 1.00)
-        //    No ordinary zoom-into-face — curtains part open like covers revealing the live portfolio
-        //    while the 3D book smoothly docks toward the hero #flipbook slot!
-        const curtainP = easeInOutQuart(seg(t, 0.81, 1.0));
-        const dockP = easeInOutCubic(seg(t, 0.80, 0.98));
-        const settleP = easeInOutCubic(seg(t, 0.68, 0.80));
+        // 4. Parting book-cover curtains & 3D glide-to-dock transition (0.82 -> 1.00)
+        const curtainP = easeInOutQuart(seg(t, 0.83, 1.0));
+        const dockP = easeInOutCubic(seg(t, 0.82, 0.98));
+        const settleP = easeInOutCubic(seg(t, 0.72, 0.82));
         const bookFadeP = easeInOutCubic(seg(t, 0.87, 0.99));
 
         // 5. Camera transform (single unbroken orbit + graceful dock glide!)
@@ -333,13 +331,13 @@
             b3dBlockLeft.style.opacity = leftStackVis.toFixed(3);
         }
 
-        // 4 double-sided flipping leaves with parabolic Z-arch, dynamic Z-index & lighting
+        // 4 double-sided flipping leaves with smooth parabolic Z-lift & monotonic stack order
         leafStates.forEach(({ idx, lp, angle }) => {
             const part = b3dLeafParts[idx];
             if (!part) return;
             const rightZ = -bdHalf + 6 + (LEAF_WINDOWS.length - 1 - idx) * pageGap;
-            const leftZ = -bdHalf + 4 + idx * pageGap;
-            const archZ = Math.sin(lp * Math.PI) * 16;
+            const leftZ = -bdHalf + 5 + idx * pageGap;
+            const archZ = Math.sin(lp * Math.PI) * 10;
             const leafZ = lerp(rightZ, leftZ, lp) + archZ;
 
             part.el.style.transform =
@@ -347,43 +345,43 @@
             // Swap stacking order exactly at vertical (-90°) so leaves never intersect or flicker!
             part.el.style.zIndex = angle > -90 ? String(10 + (LEAF_WINDOWS.length - idx)) : String(20 + idx);
 
-            const shade = Math.sin(lp * Math.PI) * 0.72;
-            const sheen = Math.sin(lp * Math.PI) * 0.42;
+            const shade = Math.sin(lp * Math.PI) * 0.66;
+            const sheen = Math.sin(lp * Math.PI) * 0.36;
             if (part.frontShade) part.frontShade.style.opacity = (angle > -90 ? shade : 0).toFixed(3);
             if (part.frontSheen) part.frontSheen.style.opacity = (angle > -90 ? sheen : 0).toFixed(3);
             if (part.backShade) part.backShade.style.opacity = (angle <= -90 ? shade : 0).toFixed(3);
             if (part.backSheen) part.backSheen.style.opacity = (angle <= -90 ? sheen : 0).toFixed(3);
         });
 
-        // Hanging bookmark ribbon gently sways with book motion & page breeze
+        // Hanging bookmark ribbon gently sways above the spine gutter with zero clipping
         if (b3dRibbon) {
             const sway =
-                Math.sin(t * Math.PI * 5.2) * (1 - t * 0.55) * 6.5 * arrive +
-                Math.sin(openP * Math.PI) * -5;
-            const ribbonZ = -bdHalf + 8 + LEAF_WINDOWS.length * pageGap;
+                Math.sin(t * Math.PI * 5.2) * (1 - t * 0.55) * 6 * arrive +
+                Math.sin(openP * Math.PI) * -4.5;
+            const ribbonZ = -bdHalf + 11 + LEAF_WINDOWS.length * pageGap;
             b3dRibbon.style.transform =
                 `translateZ(${ribbonZ.toFixed(2)}px) rotateZ(${sway.toFixed(2)}deg)`;
             b3dRibbon.style.opacity = (0.35 + 0.65 * openP).toFixed(3);
         }
 
-        // 3D Pop-Up Diorama (Polaroid + 3 discipline tiles) springs upright as Leaf 3 clears!
+        // 3D Pop-Up Diorama stays flat & hidden until Leaf 3 has cleared vertical (zero poking through!)
         b3dPopCards.forEach((card, idx) => {
-            const cardStart = 0.58 + idx * 0.032;
-            const cardP = clamp01(seg(t, cardStart, cardStart + 0.12));
-            const spring = easeOutBack(cardP, 1.45);
-            const popZ = lerp(0, 12 + idx * 4, spring);
-            const tiltX = lerp(42, idx === 0 ? -4 : -7, spring);
-            const scale = lerp(0.88, 1, spring);
+            const cardStart = 0.69 + idx * 0.018;
+            const cardP = clamp01(seg(t, cardStart, cardStart + 0.075));
+            const spring = easeOutBack(cardP, 1.4);
+            const popZ = lerp(0, 10 + idx * 3, spring);
+            const tiltX = lerp(38, idx === 0 ? -4 : -7, spring);
+            const scale = lerp(0.9, 1, spring);
             const rotZ = POP_CARD_TILTS[idx] || 0;
             card.style.transform =
                 `translateZ(${popZ.toFixed(2)}px) rotateX(${tiltX.toFixed(2)}deg) ` +
                 `rotateZ(${rotZ}deg) scale(${scale.toFixed(3)})`;
-            card.style.opacity = clamp01(0.45 + cardP * 0.85).toFixed(3);
+            card.style.opacity = cardP <= 0 ? '0' : clamp01(0.35 + cardP * 1.1).toFixed(3);
         });
 
         // Soft feathered studio curtains glide seamlessly outward (±124% clears the 110px feather!)
         const shiftPct = (curtainP * 124).toFixed(2);
-        const trimOp = clamp01(seg(t, 0.80, 0.87) * (1 - seg(t, 0.96, 1.0))).toFixed(3);
+        const trimOp = clamp01(seg(t, 0.82, 0.88) * (1 - seg(t, 0.96, 1.0))).toFixed(3);
         if (curtainLeft) curtainLeft.style.transform = `translate3d(-${shiftPct}%, 0, 0)`;
         if (curtainRight) curtainRight.style.transform = `translate3d(${shiftPct}%, 0, 0)`;
         if (curtainTrimLeft) curtainTrimLeft.style.opacity = trimOp;
@@ -391,11 +389,11 @@
 
         // Stage smoothly fades right as the 3D book docks softly onto the live hero flipbook
         if (b3dStage) {
-            const stageFade = easeInOutCubic(seg(t, 0.84, 0.96));
+            const stageFade = easeInOutCubic(seg(t, 0.86, 0.97));
             b3dStage.style.opacity = (1 - stageFade).toFixed(3);
         }
         if (introControls) {
-            const hudFade = easeInOutCubic(seg(t, 0.78, 0.89));
+            const hudFade = easeInOutCubic(seg(t, 0.80, 0.90));
             introControls.style.opacity = (1 - hudFade).toFixed(3);
             introControls.style.transform = `translate3d(0, ${(hudFade * 16).toFixed(1)}px, 0)`;
         }
@@ -403,7 +401,7 @@
             introOverlay.style.opacity = '1';
         }
 
-        setIntroState(t >= 0.80 ? 'zooming' : 'playing');
+        setIntroState(t >= 0.82 ? 'zooming' : 'playing');
         setLoadProgress(t);
         updateCaption(t);
     }
