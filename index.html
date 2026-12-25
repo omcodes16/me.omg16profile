@@ -4,16 +4,16 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Om Giri Goswami | Handmade Paper Pop-Up Portfolio</title>
+    <title>Om Giri Goswami | B.Tech CSE · Pop-Up Portfolio</title>
     <meta name="description"
-        content="Portfolio of Om Giri Goswami — 19-year-old B.Tech ECE student at JEC Jabalpur, Code Kumbh 2.0 Hackathon Winner, building IoT hardware and web apps." />
+        content="Portfolio of Om Giri Goswami — B.Tech CSE student at JEC Jabalpur, building web apps, AI tools and robots." />
     <meta name="theme-color" content="#2B3BD6" />
-    <meta property="og:title" content="Om Giri Goswami | ECE Engineer & IoT Builder" />
-    <meta property="og:description" content="Explore Om Giri Goswami's projects in IoT, embedded systems, and web apps." />
+    <meta property="og:title" content="Om Giri Goswami | Handmade Pop-Up Portfolio" />
+    <meta property="og:description" content="B.Tech CSE student at JEC Jabalpur, building web apps, AI tools and robots." />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="./website-ui.png" />
 
-    <!-- Inline cut-paper favicon to avoid 404 -->
+    <!-- Inline cut-paper favicon -->
     <link rel="icon" type="image/svg+xml"
         href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%232B3BD6'/%3E%3Crect x='14' y='10' width='36' height='44' rx='4' fill='%23FFD23F' stroke='%23FFFFFF' stroke-width='4'/%3E%3Crect x='14' y='10' width='8' height='44' rx='2' fill='%23111111'/%3E%3Ccircle cx='35' cy='30' r='8' fill='%23FF5A36'/%3E%3C/svg%3E" />
 
@@ -34,7 +34,7 @@
                 var params = new URLSearchParams(window.location.search);
                 var forceIntro = params.get('intro') === '1';
                 var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                var seen = localStorage.getItem('om_popup_book_seen_v1') === '1';
+                var seen = localStorage.getItem('om_popup_book_seen_v2') === '1';
                 if (reduce) {
                     root.setAttribute('data-intro', 'ready');
                     root.setAttribute('data-motion', 'reduced');
@@ -51,15 +51,29 @@
 </head>
 
 <body>
-    <!-- Skip Opening Button (visible only during loading + 3s opening sequence) -->
+    <!-- Skip Opening Button -->
     <button type="button" id="skip-intro" class="skip-btn" aria-label="Skip opening animation">
         Skip intro →
     </button>
 
-    <!-- Opening Backdrop Layer (fades away once book settles; ensures pure #2B3BD6 stage) -->
+    <!-- Opening Backdrop Layer -->
     <div id="intro-scrim" class="intro-scrim" aria-hidden="true"></div>
 
-    <!-- Top Navigation -->
+    <!-- Orange Bookmark Ribbon (current section on desktop, progress bar on mobile) -->
+    <aside class="section-ribbon" id="section-ribbon" aria-label="Reading progress and current section">
+        <span class="ribbon-label" id="ribbon-label">Home</span>
+        <div class="ribbon-progress-track" aria-hidden="true">
+            <div class="ribbon-progress-fill" id="ribbon-progress-fill"></div>
+        </div>
+        <span class="ribbon-notch" aria-hidden="true"></span>
+    </aside>
+
+    <!-- Mobile Top Progress Bar -->
+    <div class="mobile-progress" id="mobile-progress" aria-hidden="true">
+        <div class="mobile-progress-fill" id="mobile-progress-fill"></div>
+    </div>
+
+    <!-- Top Navigation (Plain white menu) -->
     <header class="site-header" id="site-header">
         <div class="header-inner">
             <a href="#home" class="brand-sticker" id="brand-link" aria-label="Om Giri Goswami Home">
@@ -73,19 +87,21 @@
             </button>
 
             <nav class="site-nav" id="site-nav" aria-label="Primary">
-                <a href="#about" class="nav-tab nav-yellow">About</a>
-                <a href="#projects" class="nav-tab nav-orange">Projects</a>
-                <a href="#achievements" class="nav-tab nav-green">Achievements</a>
-                <a href="#contact" class="nav-tab nav-white">Contact</a>
+                <a href="#about" class="nav-tab">About</a>
+                <a href="#projects" class="nav-tab">Projects</a>
+                <a href="#skills" class="nav-tab">Skills</a>
+                <a href="#achievements" class="nav-tab">Achievements</a>
+                <a href="#certificates" class="nav-tab">Certificates</a>
+                <a href="#contact" class="nav-tab">Contact</a>
             </nav>
         </div>
     </header>
 
     <main>
-        <!-- HERO / HOME PAGE -->
-        <section id="home" class="hero" aria-label="Introduction">
+        <!-- HOME / HERO -->
+        <section id="home" class="hero" data-section-name="Home" aria-label="Introduction">
             <div class="hero-stage" id="hero-stage">
-                <!-- Left Column: Copy & CTAs -->
+                <!-- Left Column: Copy, CTAs & Social Icons -->
                 <div class="hero-copy">
                     <p class="hello-note" id="hello-note">
                         <span class="caveat-label">hello, I'm Om!</span>
@@ -96,20 +112,22 @@
                         </svg>
                     </p>
 
+                    <!-- Exactly TWO coloured headline words: "web apps" (yellow) and "robots" (orange) -->
                     <h1 class="hero-headline" id="hero-headline">
                         <span class="word-mask"><span class="word">Building</span></span>
-                        <span class="word-mask"><span class="word word-yellow">circuits</span></span>
+                        <span class="word-mask"><span class="word word-yellow">web</span></span>
+                        <span class="word-mask"><span class="word word-yellow">apps</span></span>
                         <span class="word-mask"><span class="word">&amp;</span></span>
-                        <span class="word-mask"><span class="word word-green">code</span></span>
+                        <span class="word-mask"><span class="word word-orange">robots</span></span>
                         <span class="word-mask"><span class="word">that</span></span>
-                        <span class="word-mask"><span class="word word-orange">pop</span></span>
+                        <span class="word-mask"><span class="word">pop</span></span>
                         <span class="word-mask"><span class="word">off</span></span>
                         <span class="word-mask"><span class="word">the</span></span>
                         <span class="word-mask"><span class="word">page.</span></span>
                     </h1>
 
                     <p class="hero-bio" id="hero-bio">
-                        ECE student at JEC Jabalpur &amp; Code Kumbh 2.0 winner turning IoT hardware and web apps into real things.
+                        B.Tech CSE student at JEC Jabalpur, building web apps, AI tools and robots.
                     </p>
 
                     <div class="hero-actions" id="hero-actions">
@@ -123,52 +141,57 @@
                             <span class="btn-badge" aria-hidden="true">PDF</span>
                         </a>
                     </div>
+
+                    <!-- GitHub, LinkedIn and Email icons under the buttons -->
+                    <div class="hero-socials" id="hero-socials" aria-label="Social links">
+                        <a href="https://github.com/omcodes16" target="_blank" rel="noopener noreferrer"
+                            class="icon-sticker" aria-label="GitHub profile (github.com/omcodes16)" title="GitHub">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                                <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+                            </svg>
+                        </a>
+                        <a href="https://www.linkedin.com/in/om-giri-goswami-7b03a8374" target="_blank"
+                            rel="noopener noreferrer" class="icon-sticker" aria-label="LinkedIn profile" title="LinkedIn">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z" />
+                            </svg>
+                        </a>
+                        <a href="mailto:omgiri68649@gmail.com" class="icon-sticker"
+                            aria-label="Email Om Giri Goswami" title="omgiri68649@gmail.com">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                                <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2Zm0 4-8 5-8-5V6l8 5 8-5v2Z" />
+                            </svg>
+                        </a>
+                    </div>
                 </div>
 
                 <!-- Right Column: Handmade 3D CSS Paper Pop-Up Book -->
                 <div class="book-column" id="book-column">
-                    <!-- Draggable Cut-Paper Stickers (outside the book transform so dragging is crisp) -->
+                    <!-- Exactly TWO draggable stickers -->
                     <div class="sticker-layer" id="sticker-layer" aria-label="Draggable paper stickers">
                         <button type="button" class="drag-sticker sticker-1" data-sticker="1"
-                            aria-label="Draggable sticker: ECE student at JEC">
-                            <span class="sticker-text">ECE @ JEC</span>
+                            aria-label="Draggable sticker: B.Tech CSE">
+                            <span class="sticker-text">B.Tech CSE</span>
                         </button>
                         <button type="button" class="drag-sticker sticker-2" data-sticker="2"
-                            aria-label="Draggable sticker: Code Kumbh 2.0 Winner">
+                            aria-label="Draggable sticker: Best in Open Innovation">
                             <span class="sticker-star" aria-hidden="true">★</span>
-                            <span class="sticker-text">Code Kumbh #1</span>
-                        </button>
-                        <button type="button" class="drag-sticker sticker-3" data-sticker="3"
-                            aria-label="Draggable sticker: ESP32 and Arduino">
-                            <span class="sticker-text">ESP32 + C++</span>
-                        </button>
-                        <button type="button" class="drag-sticker sticker-4" data-sticker="4"
-                            aria-label="Draggable sticker: Handmade in Jabalpur">
-                            <span class="sticker-text">Jabalpur</span>
+                            <span class="sticker-text">Best in Open Innovation</span>
                         </button>
                     </div>
 
                     <!-- Positioning anchor for intro center → hero right transition -->
                     <div class="book-mover" id="book-mover">
-                        <!-- Mouse tilt rig -->
                         <div class="book-tilt" id="book-tilt">
-                            <!-- 3D Book Assembly (origin at left spine edge of the closed book / right page) -->
                             <div class="popup-book" id="popup-book" role="img"
                                 aria-label="Interactive handmade paper pop-up book for Om Giri Goswami">
 
-                                <!-- Hard shadow base directly under the open book -->
                                 <div class="book-base-shadow" aria-hidden="true"></div>
-
-                                <!-- Back hardcover board (right half when open) -->
                                 <div class="book-back-board" aria-hidden="true"></div>
-
-                                <!-- Stacked right page block (creates real paper thickness) -->
                                 <div class="page-stack-right" aria-hidden="true"></div>
-
-                                <!-- Spine strip -->
                                 <div class="book-spine" aria-hidden="true"></div>
 
-                                <!-- Bookmark ribbon (fills with real loading progress during loading phase) -->
+                                <!-- Loading Bookmark Ribbon -->
                                 <div class="bookmark-ribbon" id="bookmark-ribbon" aria-hidden="true">
                                     <div class="bookmark-track">
                                         <div class="bookmark-fill" id="bookmark-fill"></div>
@@ -177,21 +200,18 @@
                                     <div class="bookmark-notch"></div>
                                 </div>
 
-                                <!-- RIGHT PAGE (Main pop-up diorama stage) -->
+                                <!-- RIGHT PAGE (Pop-Up Diorama) -->
                                 <div class="book-page book-page-right" aria-hidden="true">
                                     <div class="page-right-header">
                                         <span class="page-chapter">field notes</span>
                                         <span class="page-num">02</span>
                                     </div>
 
-                                    <!-- Subtle flat paper rule lines -->
                                     <div class="page-rules">
                                         <span></span><span></span><span></span><span></span>
                                     </div>
 
-                                    <!-- Folded Paper Diorama Base -->
                                     <div class="popup-stage">
-                                        <!-- Layer 1: Green Paper Arch / Circuit Ground -->
                                         <div class="pop-piece pop-hill" data-pop="1">
                                             <div class="pop-fold-tab"></div>
                                             <div class="cut-card hill-card">
@@ -202,7 +222,6 @@
                                                     <path d="M6 88 L6 44 Q54 6 100 32 Q148 4 194 38 L194 88 Z"
                                                         fill="none" stroke="#111111" stroke-width="2.5"
                                                         stroke-linejoin="round" />
-                                                    <!-- Minimal paper circuit traces -->
                                                     <path d="M34 74 L58 52 L88 52" fill="none" stroke="#FFFFFF"
                                                         stroke-width="3" stroke-linecap="round" />
                                                     <circle cx="88" cy="52" r="4.5" fill="#FFD23F" stroke="#111111"
@@ -215,12 +234,10 @@
                                             </div>
                                         </div>
 
-                                        <!-- Layer 2: Yellow Paper Trophy (Code Kumbh 2.0) -->
                                         <div class="pop-piece pop-trophy" data-pop="2">
                                             <div class="pop-fold-tab"></div>
                                             <div class="cut-card">
                                                 <svg viewBox="0 0 110 120" class="cut-svg">
-                                                    <!-- Outer white sticker border -->
                                                     <path
                                                         d="M28 16 H82 V46 C82 64 68 74 59 76 V92 H76 V106 H34 V92 H51 V76 C42 74 28 64 28 46 Z"
                                                         fill="#FFD23F" stroke="#FFFFFF" stroke-width="10"
@@ -229,12 +246,10 @@
                                                         stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" />
                                                     <path d="M82 24 H96 C96 44 88 50 80 50" fill="none"
                                                         stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" />
-                                                    <!-- Handles -->
                                                     <path d="M28 24 H14 C14 44 22 50 30 50" fill="none"
                                                         stroke="#111111" stroke-width="4" stroke-linecap="round" />
                                                     <path d="M82 24 H96 C96 44 88 50 80 50" fill="none"
                                                         stroke="#111111" stroke-width="4" stroke-linecap="round" />
-                                                    <!-- Body -->
                                                     <path
                                                         d="M28 16 H82 V46 C82 64 68 74 59 76 V92 H76 V106 H34 V92 H51 V76 C42 74 28 64 28 46 Z"
                                                         fill="#FFD23F" stroke="#111111" stroke-width="3"
@@ -245,7 +260,6 @@
                                             </div>
                                         </div>
 
-                                        <!-- Layer 3: Orange Cut-Paper Robo Racer -->
                                         <div class="pop-piece pop-rover" data-pop="3">
                                             <div class="pop-fold-tab"></div>
                                             <div class="cut-card">
@@ -275,7 +289,6 @@
                                             </div>
                                         </div>
 
-                                        <!-- Layer 4: Green Microcontroller Board -->
                                         <div class="pop-piece pop-chip" data-pop="4">
                                             <div class="pop-fold-tab"></div>
                                             <div class="cut-card">
@@ -296,12 +309,11 @@
                                                     <circle cx="62" cy="28" r="4" fill="#FFD23F" />
                                                     <text x="44" y="48" text-anchor="middle" fill="#FFFFFF"
                                                         font-family="Bricolage Grotesque, sans-serif" font-weight="800"
-                                                        font-size="10">MCU</text>
+                                                        font-size="10">AI</text>
                                                 </svg>
                                             </div>
                                         </div>
 
-                                        <!-- Layer 5: Yellow Bolt Tab -->
                                         <div class="pop-piece pop-bolt" data-pop="5">
                                             <div class="pop-fold-tab"></div>
                                             <div class="cut-card">
@@ -314,7 +326,6 @@
                                             </div>
                                         </div>
 
-                                        <!-- Layer 6: White Speech Flag -->
                                         <div class="pop-piece pop-flag" data-pop="6">
                                             <div class="flag-sticker">
                                                 <span>let's build!</span>
@@ -322,17 +333,16 @@
                                         </div>
                                     </div>
 
-                                    <!-- Bottom cut-paper stamp -->
                                     <div class="page-right-footer">
                                         <span>VOL. 01 · 2026</span>
                                     </div>
                                 </div>
 
-                                <!-- Interactive Page-Turn Sheet (flips when clicking "Open my work") -->
+                                <!-- Interactive Page-Turn Sheet ("Open my work") -->
                                 <div class="turn-leaf" id="turn-leaf" aria-hidden="true">
                                     <div class="turn-face turn-front">
                                         <span class="turn-tag">next →</span>
-                                        <span class="turn-heading">Chapter 02</span>
+                                        <span class="turn-heading">Chapter 01</span>
                                         <span class="turn-sub">Projects</span>
                                     </div>
                                     <div class="turn-face turn-back">
@@ -340,17 +350,16 @@
                                             <span class="turn-back-eyebrow">OPENING SPREAD</span>
                                             <strong class="turn-back-title">Selected Work</strong>
                                             <div class="turn-back-pills">
-                                                <span class="mini-pill pill-yellow">JEC-Resolve</span>
-                                                <span class="mini-pill pill-orange">Robo Race</span>
-                                                <span class="mini-pill pill-green">Door Lock</span>
+                                                <span class="mini-pill pill-yellow">WeatherGPT</span>
+                                                <span class="mini-pill pill-orange">JEC-Resolve</span>
+                                                <span class="mini-pill pill-green">Eco Balancer</span>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- Front Cover (hinged on left spine; swings open 0-1s in 3D!) -->
+                                <!-- Front Cover (hinged on left spine; swings open in 3D!) -->
                                 <div class="book-front-cover" id="book-front-cover" aria-hidden="true">
-                                    <!-- Outer Face (visible while book is closed during loading) -->
                                     <div class="cover-face cover-outer">
                                         <div class="cover-tape cover-tape-top"></div>
                                         <div class="cover-spine-band"></div>
@@ -358,18 +367,18 @@
                                         <div class="cover-title-plate">
                                             <span class="cover-eyebrow">PORTFOLIO · VOL. 01</span>
                                             <span class="cover-name">Om Giri<br />Goswami</span>
-                                            <span class="cover-subtitle">a pop-up book of code &amp; circuits</span>
+                                            <span class="cover-subtitle">a pop-up book of web, AI &amp; robots</span>
                                         </div>
 
                                         <div class="cover-stickers">
-                                            <span class="cover-stamp stamp-green">ECE</span>
+                                            <span class="cover-stamp stamp-green">B.Tech CSE</span>
                                             <span class="cover-stamp stamp-white">JEC '29</span>
                                         </div>
 
                                         <div class="cover-corner-shape"></div>
                                     </div>
 
-                                    <!-- Inner Face (becomes the LEFT OPEN PAGE once cover swings open!) -->
+                                    <!-- Inner Face (Left Open Page with real portrait photo) -->
                                     <div class="cover-face cover-inner">
                                         <div class="page-left-header">
                                             <span class="page-num">01</span>
@@ -380,8 +389,7 @@
 
                                         <div class="left-polaroid">
                                             <div class="left-polaroid-art">
-                                                <img src="./om-profile.jpg"
-                                                    alt="Portrait of Om Giri Goswami"
+                                                <img src="./om-profile.jpg" alt="Portrait of Om Giri Goswami"
                                                     class="polaroid-photo" />
                                             </div>
                                             <span class="left-polaroid-cap">Om · maker &amp; builder</span>
@@ -389,8 +397,8 @@
 
                                         <div class="left-note-stack">
                                             <div class="left-note note-orange">
-                                                <strong>Code Kumbh 2.0</strong>
-                                                <span>Open Innovation Winner</span>
+                                                <strong>CodeKumbh 2.0</strong>
+                                                <span>Best in Open Innovation</span>
                                             </div>
                                             <div class="left-note note-green">
                                                 <strong>JLUG &amp; MATRIX</strong>
@@ -410,32 +418,32 @@
                 </div>
             </div>
 
-            <!-- Tilted Black Strip with Three Projects -->
+            <!-- Tilted Black Strip: WeatherGPT, JEC-Resolve, Eco Balancer -->
             <div class="project-strip-wrap" id="project-strip-wrap">
                 <div class="project-strip" role="region" aria-label="Featured projects">
-                    <a href="#project-jec-resolve" class="strip-item" data-jump="project-jec-resolve">
+                    <a href="#project-weathergpt" class="strip-item" data-jump="project-weathergpt">
                         <span class="strip-num num-yellow">01</span>
                         <span class="strip-copy">
-                            <strong>JEC-Resolve</strong>
-                            <span>Hackathon-winning grievance web app</span>
+                            <strong>WeatherGPT</strong>
+                            <span>Conversational AI weather · SIH 2026</span>
                         </span>
                         <span class="strip-go" aria-hidden="true">↗</span>
                     </a>
                     <span class="strip-sep" aria-hidden="true">★</span>
-                    <a href="#project-robo-race" class="strip-item" data-jump="project-robo-race">
+                    <a href="#project-jec-resolve" class="strip-item" data-jump="project-jec-resolve">
                         <span class="strip-num num-orange">02</span>
                         <span class="strip-copy">
-                            <strong>Kinetic Robo Race</strong>
-                            <span>ESP32 Bluetooth racing robot</span>
+                            <strong>JEC-Resolve</strong>
+                            <span>Student grievance platform · CodeKumbh 2.0</span>
                         </span>
                         <span class="strip-go" aria-hidden="true">↗</span>
                     </a>
                     <span class="strip-sep" aria-hidden="true">★</span>
-                    <a href="#project-door-lock" class="strip-item" data-jump="project-door-lock">
+                    <a href="#project-eco-balancer" class="strip-item" data-jump="project-eco-balancer">
                         <span class="strip-num num-green">03</span>
                         <span class="strip-copy">
-                            <strong>Smart Door Lock</strong>
-                            <span>Arduino keypad &amp; EEPROM security</span>
+                            <strong>Eco Balancer</strong>
+                            <span>e-Yantra IIT Bombay · Stage 2</span>
                         </span>
                         <span class="strip-go" aria-hidden="true">↗</span>
                     </a>
@@ -443,279 +451,172 @@
             </div>
         </section>
 
-        <!-- CHAPTER 02: ABOUT & TOOLKIT -->
-        <section id="about" class="section about-section" aria-labelledby="about-heading">
+        <!-- 1. PROJECTS (rendered from data.js) -->
+        <section id="projects" class="section projects-section" data-section-name="Projects"
+            aria-labelledby="projects-heading">
             <div class="section-inner">
-                <div class="section-kicker kicker-yellow">Chapter 02 · About me</div>
-                <h2 id="about-heading" class="section-title">Hardware meets software, folded together.</h2>
-
-                <div class="about-grid">
-                    <article class="paper-card card-white about-story">
-                        <span class="card-tape tape-orange" aria-hidden="true"></span>
-                        <p class="hand-note">a quick note —</p>
-                        <p class="story-lead">
-                            I'm <strong>Om Giri Goswami</strong>, a 19-year-old B.Tech Electronics &amp; Communication
-                            Engineering student at <strong>Jabalpur Engineering College (JEC)</strong>.
-                        </p>
-                        <p class="story-body">
-                            I love bridging physical electronics and modern web software — from soldering ESP32 motor
-                            drivers for race tracks to shipping transparent React apps during hackathons. Outside
-                            classes, I contribute to <strong>JLUG JEC</strong> (Technical Team) and <strong>MATRIX
-                                JEC</strong> (PR &amp; Marketing).
-                        </p>
-                        <div class="quick-stats">
-                            <div class="stat-chip chip-yellow">
-                                <strong>1st Year</strong>
-                                <span>B.Tech ECE</span>
-                            </div>
-                            <div class="stat-chip chip-orange">
-                                <strong>#1 Win</strong>
-                                <span>Code Kumbh 2.0</span>
-                            </div>
-                            <div class="stat-chip chip-green">
-                                <strong>4 Certs</strong>
-                                <span>Anthropic AI</span>
-                            </div>
-                        </div>
-                    </article>
-
-                    <div class="skills-stack">
-                        <article class="paper-card card-green skill-card">
-                            <h3>Software &amp; Web</h3>
-                            <ul class="tag-list">
-                                <li>C</li>
-                                <li>C++</li>
-                                <li>JavaScript</li>
-                                <li>React.js</li>
-                                <li>HTML &amp; CSS</li>
-                                <li>RBAC</li>
-                                <li>REST APIs</li>
-                                <li>Vercel &amp; Netlify</li>
-                            </ul>
-                        </article>
-
-                        <article class="paper-card card-orange skill-card">
-                            <h3>Hardware &amp; IoT</h3>
-                            <ul class="tag-list">
-                                <li>Arduino (ATmega328P)</li>
-                                <li>ESP32</li>
-                                <li>HC-05 Bluetooth</li>
-                                <li>L298N Driver</li>
-                                <li>I2C &amp; PWM</li>
-                                <li>Ultrasonic Sensors</li>
-                                <li>Wokwi</li>
-                                <li>Tinkercad</li>
-                            </ul>
-                        </article>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- CHAPTER 03: PROJECTS -->
-        <section id="projects" class="section projects-section" aria-labelledby="projects-heading">
-            <div class="section-inner">
-                <div class="section-kicker kicker-orange">Chapter 03 · Selected work</div>
+                <div class="section-kicker kicker-orange">[my note]</div>
                 <div class="section-head-row">
-                    <h2 id="projects-heading" class="section-title">Things I've built &amp; shipped.</h2>
+                    <h2 id="projects-heading" class="section-title">Projects</h2>
                     <button type="button" class="paper-btn btn-yellow btn-small" id="replay-turn-btn">
                         Flip book back ↑
                     </button>
                 </div>
 
-                <div class="projects-grid">
-                    <!-- Project 1 -->
-                    <article class="paper-card project-card card-yellow" id="project-jec-resolve">
-                        <button type="button" class="project-media project-media-btn" data-case="jec-resolve"
-                            aria-label="Open JEC-Resolve case study">
-                            <img src="./jec-resolve-app.png" alt="JEC-Resolve grievance management web platform screenshot"
-                                loading="lazy" />
-                            <span class="project-badge badge-orange">Code Kumbh 2.0 Winner</span>
-                        </button>
-                        <div class="project-body">
-                            <span class="project-index">01 / WEB PLATFORM · 24H HACKATHON</span>
-                            <h3>JEC-Resolve</h3>
-                            <p>
-                                1st-prize campus grievance platform with automated tracking IDs, live status updates,
-                                and role-based dashboards for students, faculty, and admins.
-                            </p>
-                            <ul class="mini-tags">
-                                <li>React.js</li>
-                                <li>RBAC</li>
-                                <li>Database</li>
-                            </ul>
-                            <div class="project-links">
-                                <button type="button" class="paper-btn btn-black btn-small" data-case="jec-resolve">Case
-                                    study →</button>
-                                <a href="https://omcodes-forcodekumb-hh.vercel.app/" target="_blank"
-                                    rel="noopener noreferrer" class="text-link">Live ↗</a>
-                                <a href="https://github.com/omcodes16/omcodesFORCODEKUMBHh" target="_blank"
-                                    rel="noopener noreferrer" class="text-link">Code ↗</a>
-                            </div>
-                        </div>
-                    </article>
+                <div class="projects-grid" id="projects-grid"></div>
+            </div>
+        </section>
 
-                    <!-- Project 2 -->
-                    <article class="paper-card project-card card-orange" id="project-robo-race">
-                        <button type="button" class="project-media project-media-btn" data-case="robo-race"
-                            aria-label="Open Kinetic Showdown Robo Race case study">
-                            <img src="./robo-close-up.png" alt="Kinetic Showdown ESP32 robotic race car close-up"
-                                loading="lazy" />
-                            <span class="project-badge badge-white">INERTIA 2.0 · 3 Photos</span>
-                        </button>
-                        <div class="project-body">
-                            <span class="project-index">02 / ROBOTICS</span>
-                            <h3>Kinetic Showdown Robo Race</h3>
-                            <p>
-                                Competitive wireless racing car engineered for speed and differential steering with
-                                ESP32, L298N motor control, and tuned PWM response.
-                            </p>
-                            <ul class="mini-tags">
-                                <li>ESP32</li>
-                                <li>L298N</li>
-                                <li>HC-05</li>
-                                <li>C++</li>
-                            </ul>
-                            <div class="project-links">
-                                <button type="button" class="paper-btn btn-white btn-small" data-case="robo-race">Case
-                                    study &amp; gallery →</button>
-                            </div>
-                        </div>
-                    </article>
+        <!-- 2. ABOUT + MY B.TECH JOURNEY (road rendered from data.js) -->
+        <section id="about" class="section about-section" data-section-name="About" aria-labelledby="about-heading">
+            <div class="section-inner">
+                <div class="section-kicker kicker-yellow">[my note]</div>
+                <h2 id="about-heading" class="section-title">About</h2>
 
-                    <!-- Project 3 -->
-                    <article class="paper-card project-card card-green" id="project-door-lock">
-                        <button type="button" class="project-media project-media-btn" data-case="door-lock"
-                            aria-label="Open Smart Door Lock System case study">
-                            <img src="./door-lock.png" alt="Arduino Smart Door Lock System prototype" loading="lazy" />
-                            <span class="project-badge badge-yellow">Embedded Security</span>
-                        </button>
-                        <div class="project-body">
-                            <span class="project-index">03 / ARDUINO</span>
-                            <h3>Smart Door Lock System</h3>
-                            <p>
-                                Password-protected access controller featuring a 4×4 matrix keypad, 16×2 I2C LCD
-                                prompts, debounced input, and EEPROM memory that survives power loss.
-                            </p>
-                            <ul class="mini-tags">
-                                <li>ATmega328P</li>
-                                <li>EEPROM</li>
-                                <li>I2C LCD</li>
-                            </ul>
-                            <div class="project-links">
-                                <button type="button" class="paper-btn btn-black btn-small" data-case="door-lock">Case
-                                    study →</button>
-                            </div>
-                        </div>
-                    </article>
+                <article class="paper-card card-white about-story">
+                    <span class="card-tape tape-orange" aria-hidden="true"></span>
+                    <p class="story-lead">
+                        I'm <strong>Om Giri Goswami</strong>, a B.Tech CSE student at
+                        <strong>Jabalpur Engineering College (JEC)</strong> building web apps, AI tools and robots.
+                    </p>
+                    <p class="story-body story-placeholder">
+                        [my story]
+                    </p>
+                </article>
 
-                    <!-- Project 4 -->
-                    <article class="paper-card project-card card-white" id="project-hygiene">
-                        <button type="button" class="project-media project-media-btn" data-case="hygiene"
-                            aria-label="Open Non-Contact Hygiene System case study">
-                            <img src="./hygiene.png" alt="Non-Contact Hygiene System ultrasonic sensor setup"
-                                loading="lazy" />
-                            <span class="project-badge badge-green">IoT Automation</span>
-                        </button>
-                        <div class="project-body">
-                            <span class="project-index">04 / AUTOMATION</span>
-                            <h3>Non-Contact Hygiene System</h3>
-                            <p>
-                                Touchless dispenser using ultrasonic proximity sensing (5–10 cm), noise filtering, and
-                                instant servo/solenoid actuation for safer public spaces.
-                            </p>
-                            <ul class="mini-tags">
-                                <li>Arduino</li>
-                                <li>Ultrasonic</li>
-                                <li>C</li>
-                            </ul>
-                            <div class="project-links">
-                                <button type="button" class="paper-btn btn-black btn-small" data-case="hygiene">Case
-                                    study →</button>
-                            </div>
-                        </div>
-                    </article>
-                </div>
-
-                <!-- More shipped code highlight (real public repos) -->
-                <div class="more-work-strip paper-card card-white">
-                    <div class="more-work-copy">
-                        <span class="more-work-tag">Also shipped · SIH 2026</span>
-                        <h3>WeatherGPT (PS 26068)</h3>
-                        <p>
-                            Multilingual, India-first weather intelligence platform with real-time forecasts,
-                            profession-based advisories, disaster alerts, and conversational AI.
-                            <strong>React 18 · Node.js · Gemini · MongoDB</strong>
-                        </p>
-                    </div>
-                    <div class="more-work-actions">
-                        <a href="https://weather-gpt-sih-2026-lilac.vercel.app" target="_blank"
-                            rel="noopener noreferrer" class="paper-btn btn-orange btn-small">Live Demo ↗</a>
-                        <a href="https://github.com/omcodes16/weather-gpt-sih-2026" target="_blank"
-                            rel="noopener noreferrer" class="paper-btn btn-yellow btn-small">Repo ↗</a>
-                        <a href="https://github.com/omcodes16?tab=repositories" target="_blank"
-                            rel="noopener noreferrer" class="text-link">All GitHub repos →</a>
-                    </div>
+                <div class="journey-wrap" aria-labelledby="journey-heading">
+                    <h3 id="journey-heading" class="sub-heading">My B.Tech Journey</h3>
+                    <div class="journey-road" id="journey-road" role="list" aria-label="B.Tech semesters roadmap"></div>
                 </div>
             </div>
         </section>
 
-        <!-- CHAPTER 04: ACHIEVEMENTS & CERTIFICATIONS -->
-        <section id="achievements" class="section achievements-section" aria-labelledby="achievements-heading">
+        <!-- 3. SKILLS -->
+        <section id="skills" class="section skills-section" data-section-name="Skills" aria-labelledby="skills-heading">
             <div class="section-inner">
-                <div class="section-kicker kicker-green">Chapter 04 · Milestones</div>
-                <h2 id="achievements-heading" class="section-title">Awards, hackathons &amp; certificates.</h2>
+                <div class="section-kicker kicker-green">[my note]</div>
+                <h2 id="skills-heading" class="section-title">Skills</h2>
 
-                <!-- Featured Hackathon Win -->
-                <article class="paper-card win-banner card-yellow">
-                    <div class="win-copy">
-                        <span class="win-stamp">★ 1ST PRIZE · TEAM THE CODE MATRIX</span>
-                        <h3>Code Kumbh 2.0 — Best in Open Innovation</h3>
-                        <p>
-                            Won first place in the Open Innovation track by building and shipping
-                            <strong>JEC-Resolve</strong> from scratch during a 24-hour hackathon at JEC Jabalpur.
-                        </p>
-                        <div class="project-links">
-                            <a href="https://www.linkedin.com/posts/om-giri-goswami-7b03a8374_openinnovation-firsthackathon-webdevelopment-activity-7438593608766615552-pN-e?utm_source=share&utm_medium=member_desktop&rcm=ACoAAFybSHQBva5Jjva8Ivu5Jlzv5AxXG4ve4-4"
-                                target="_blank" rel="noopener noreferrer" class="paper-btn btn-black btn-small">View win on
-                                LinkedIn ↗</a>
-                            <a href="https://github.com/omcodes16/omcodesFORCODEKUMBHh" target="_blank"
-                                rel="noopener noreferrer" class="text-link">Source code ↗</a>
-                        </div>
-                    </div>
-                    <div class="win-photos">
-                        <figure class="photo-sticker tilt-left">
-                            <button type="button" class="lightbox-trigger"
-                                data-lightbox-src="./winning-moment.png"
-                                data-lightbox-title="Code Kumbh 2.0 — Winning Moment"
-                                data-lightbox-meta="1st Prize · Best in Open Innovation · JEC Jabalpur"
-                                aria-label="Zoom Code Kumbh 2.0 winning moment photo">
-                                <img src="./winning-moment.png" alt="Om Giri Goswami winning moment at Code Kumbh 2.0"
-                                    loading="lazy" />
-                            </button>
-                        </figure>
-                        <figure class="photo-sticker tilt-right">
-                            <button type="button" class="lightbox-trigger"
-                                data-lightbox-src="./certificate.png"
-                                data-lightbox-title="Code Kumbh 2.0 — Winner Certificate"
-                                data-lightbox-meta="Awarded to Om Giri Goswami · Best in Open Innovation"
-                                aria-label="Zoom Code Kumbh 2.0 winner certificate">
-                                <img src="./certificate.png" alt="Code Kumbh 2.0 winner certificate" loading="lazy" />
-                            </button>
-                        </figure>
-                    </div>
-                </article>
+                <div class="skills-grid">
+                    <article class="paper-card card-yellow skill-card">
+                        <h3>Languages</h3>
+                        <ul class="tag-list">
+                            <li>C</li>
+                            <li>C++</li>
+                            <li>Python</li>
+                            <li>JavaScript</li>
+                        </ul>
+                    </article>
 
-                <!-- 4 Anthropic Certifications -->
-                <div class="section-head-row certs-head">
-                    <h3 class="sub-heading">Anthropic Certifications (2026)</h3>
-                    <span class="click-hint">click any card to zoom</span>
+                    <article class="paper-card card-orange skill-card">
+                        <h3>Web &amp; APIs</h3>
+                        <ul class="tag-list">
+                            <li>React</li>
+                            <li>Next.js</li>
+                            <li>Express.js</li>
+                            <li>REST APIs</li>
+                        </ul>
+                    </article>
+
+                    <article class="paper-card card-green skill-card">
+                        <h3>Tools &amp; Cloud</h3>
+                        <ul class="tag-list">
+                            <li>Git</li>
+                            <li>GitHub</li>
+                            <li>Vercel</li>
+                            <li>Render</li>
+                            <li>Supabase</li>
+                        </ul>
+                    </article>
+
+                    <article class="paper-card card-white skill-card">
+                        <h3>Hardware &amp; Sim</h3>
+                        <ul class="tag-list">
+                            <li>Arduino</li>
+                            <li>ESP32</li>
+                            <li>Tinkercad</li>
+                            <li>Wokwi</li>
+                        </ul>
+                    </article>
                 </div>
+            </div>
+        </section>
+
+        <!-- 4. ACHIEVEMENTS -->
+        <section id="achievements" class="section achievements-section" data-section-name="Achievements"
+            aria-labelledby="achievements-heading">
+            <div class="section-inner">
+                <div class="section-kicker kicker-orange">[my note]</div>
+                <h2 id="achievements-heading" class="section-title">Achievements</h2>
+
+                <div class="achievements-grid">
+                    <article class="paper-card ach-card card-green">
+                        <span class="ach-index">01</span>
+                        <h3>e-Yantra Stage 2</h3>
+                        <p>Top 100 of 1200 · IIT Bombay</p>
+                    </article>
+
+                    <article class="paper-card ach-card card-yellow">
+                        <span class="ach-index">02</span>
+                        <h3>CodeKumbh 2.0 Award</h3>
+                        <p>Best in Open Innovation · JEC-Resolve</p>
+                        <a href="https://www.linkedin.com/posts/om-giri-goswami-7b03a8374_openinnovation-firsthackathon-webdevelopment-activity-7438593608766615552-pN-e?utm_source=share&utm_medium=member_desktop&rcm=ACoAAFybSHQBva5Jjva8Ivu5Jlzv5AxXG4ve4-4"
+                            target="_blank" rel="noopener noreferrer" class="text-link">Proof Post ↗</a>
+                    </article>
+
+                    <article class="paper-card ach-card card-white">
+                        <span class="ach-index">03</span>
+                        <h3>Techkriti Finalist</h3>
+                        <p>IIT Kanpur</p>
+                    </article>
+
+                    <article class="paper-card ach-card card-orange">
+                        <span class="ach-index">04</span>
+                        <h3>Best Innovation at Inertia 2.0</h3>
+                        <p>RC Racing Robot</p>
+                    </article>
+
+                    <article class="paper-card ach-card card-yellow">
+                        <span class="ach-index">05</span>
+                        <h3>Innovation Ambassador</h3>
+                        <p>JEC Jabalpur</p>
+                    </article>
+                </div>
+
+                <!-- Existing real CodeKumbh 2.0 photo proof -->
+                <div class="ach-photos">
+                    <figure class="photo-sticker tilt-left">
+                        <button type="button" class="lightbox-trigger" data-lightbox-src="./winning-moment.png"
+                            data-lightbox-title="CodeKumbh 2.0 — Winning Moment"
+                            data-lightbox-meta="Best in Open Innovation · JEC Jabalpur"
+                            aria-label="Enlarge CodeKumbh 2.0 winning moment photo">
+                            <img src="./winning-moment.png" alt="CodeKumbh 2.0 winning moment" loading="lazy" />
+                        </button>
+                    </figure>
+                    <figure class="photo-sticker tilt-right">
+                        <button type="button" class="lightbox-trigger" data-lightbox-src="./certificate.png"
+                            data-lightbox-title="CodeKumbh 2.0 — Winner Certificate"
+                            data-lightbox-meta="Best in Open Innovation"
+                            aria-label="Enlarge CodeKumbh 2.0 certificate">
+                            <img src="./certificate.png" alt="CodeKumbh 2.0 winner certificate" loading="lazy" />
+                        </button>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. CERTIFICATES (existing real cert images, click to enlarge) -->
+        <section id="certificates" class="section certificates-section" data-section-name="Certificates"
+            aria-labelledby="certificates-heading">
+            <div class="section-inner">
+                <div class="section-kicker kicker-yellow">[my note]</div>
+                <h2 id="certificates-heading" class="section-title">Certificates</h2>
+
                 <div class="certs-grid">
                     <button type="button" class="paper-card cert-card card-white lightbox-trigger"
                         data-lightbox-src="./cert-ai-fluency.png"
                         data-lightbox-title="AI Fluency: Framework & Foundations"
-                        data-lightbox-meta="Issued by Anthropic · 2026">
+                        data-lightbox-meta="Anthropic · 2026">
                         <img src="./cert-ai-fluency.png" alt="AI Fluency: Framework and Foundations certificate"
                             loading="lazy" />
                         <h4>AI Fluency: Framework &amp; Foundations</h4>
@@ -724,7 +625,7 @@
                     <button type="button" class="paper-card cert-card card-white lightbox-trigger"
                         data-lightbox-src="./cert-claude-101.png"
                         data-lightbox-title="Claude 101"
-                        data-lightbox-meta="Issued by Anthropic · 2026">
+                        data-lightbox-meta="Anthropic · 2026">
                         <img src="./cert-claude-101.png" alt="Claude 101 certificate" loading="lazy" />
                         <h4>Claude 101</h4>
                         <span>Anthropic · 2026</span>
@@ -732,7 +633,7 @@
                     <button type="button" class="paper-card cert-card card-white lightbox-trigger"
                         data-lightbox-src="./cert-claude-code.png"
                         data-lightbox-title="Claude Code in Action"
-                        data-lightbox-meta="Issued by Anthropic · March 27, 2026">
+                        data-lightbox-meta="Anthropic · March 27, 2026">
                         <img src="./cert-claude-code.png" alt="Claude Code in Action certificate" loading="lazy" />
                         <h4>Claude Code in Action</h4>
                         <span>Anthropic · Mar 27, 2026</span>
@@ -740,7 +641,7 @@
                     <button type="button" class="paper-card cert-card card-white lightbox-trigger"
                         data-lightbox-src="./cert-anthropic-api.png"
                         data-lightbox-title="Claude with the Anthropic API"
-                        data-lightbox-meta="Issued by Anthropic · March 27, 2026">
+                        data-lightbox-meta="Anthropic · March 27, 2026">
                         <img src="./cert-anthropic-api.png" alt="Claude with the Anthropic API certificate"
                             loading="lazy" />
                         <h4>Claude with the Anthropic API</h4>
@@ -750,16 +651,44 @@
             </div>
         </section>
 
-        <!-- BACK COVER: CONTACT -->
-        <section id="contact" class="section contact-section" aria-labelledby="contact-heading">
+        <!-- 6. LEADERSHIP -->
+        <section id="leadership" class="section leadership-section" data-section-name="Leadership"
+            aria-labelledby="leadership-heading">
+            <div class="section-inner">
+                <div class="section-kicker kicker-green">[my note]</div>
+                <h2 id="leadership-heading" class="section-title">Leadership</h2>
+
+                <div class="leadership-grid">
+                    <article class="paper-card lead-card card-white">
+                        <h3>JLUG</h3>
+                        <p>Technical Team Member · Jabalpur Engineering College</p>
+                    </article>
+                    <article class="paper-card lead-card card-yellow">
+                        <h3>MATRIX</h3>
+                        <p>PR &amp; Marketing Team Member · Jabalpur Engineering College</p>
+                    </article>
+                    <article class="paper-card lead-card card-green">
+                        <h3>IIC</h3>
+                        <p>Institution's Innovation Council</p>
+                    </article>
+                    <article class="paper-card lead-card card-orange">
+                        <h3>BuildWithAI</h3>
+                        <p>Workshop Volunteer</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. CONTACT -->
+        <section id="contact" class="section contact-section" data-section-name="Contact"
+            aria-labelledby="contact-heading">
             <div class="section-inner">
                 <div class="contact-card paper-card card-white">
                     <div class="contact-info">
-                        <div class="section-kicker kicker-orange">Back cover · Say hi</div>
-                        <h2 id="contact-heading" class="section-title">Let's fold something cool together.</h2>
+                        <div class="section-kicker kicker-orange">[my note]</div>
+                        <h2 id="contact-heading" class="section-title">Contact</h2>
                         <p class="story-body">
-                            Open for hardware collaborations, hackathons, web builds, and conversations about IoT &amp;
-                            embedded systems.
+                            Open for web apps, AI tools, robotics collaborations, and hackathons.
                         </p>
 
                         <div class="email-row">
@@ -769,12 +698,13 @@
                         </div>
 
                         <div class="social-grid">
-                            <a href="https://www.linkedin.com/in/om-giri-goswami-7b03a8374" target="_blank"
-                                rel="noopener noreferrer" class="paper-btn btn-yellow btn-small">LinkedIn ↗</a>
                             <a href="https://github.com/omcodes16" target="_blank" rel="noopener noreferrer"
                                 class="paper-btn btn-green btn-small">GitHub ↗</a>
+                            <a href="https://www.linkedin.com/in/om-giri-goswami-7b03a8374" target="_blank"
+                                rel="noopener noreferrer" class="paper-btn btn-yellow btn-small">LinkedIn ↗</a>
+                            <a href="mailto:omgiri68649@gmail.com" class="paper-btn btn-white btn-small">Email</a>
                             <a href="./OmGiri_CV.pdf" target="_blank" rel="noopener noreferrer"
-                                class="paper-btn btn-orange btn-small">Download CV</a>
+                                class="paper-btn btn-orange btn-small">Resume PDF</a>
                         </div>
                     </div>
 
@@ -799,43 +729,58 @@
                 </div>
             </div>
         </section>
+
+        <!-- CLOSING BOOK -->
+        <section class="closing-section" data-section-name="The End" aria-label="Closing book">
+            <div class="closing-book-wrap">
+                <div class="closing-book">
+                    <div class="closing-spine" aria-hidden="true"></div>
+                    <div class="closing-plate">
+                        <span class="closing-eyebrow">BACK COVER · VOL. 01</span>
+                        <p class="closing-title">To be continued...<br />Sem 4</p>
+                        <span class="closing-sub">Om Giri Goswami · B.Tech CSE</span>
+                    </div>
+                </div>
+                <button type="button" id="replay-intro" class="replay-btn">
+                    ↻ Replay opening
+                </button>
+            </div>
+        </section>
     </main>
 
-    <footer class="site-footer">
-        <div class="footer-inner">
-            <p class="footer-note">Om Giri Goswami · Made with paper, code &amp; caffeine at JEC Jabalpur · 2026</p>
-            <button type="button" id="replay-intro" class="replay-btn">
-                ↻ Replay opening
-            </button>
-        </div>
-    </footer>
-
-    <!-- Project Case-Study Modal (cut-paper pop-up sheet) -->
+    <!-- Project Case-Study Modal -->
     <div id="case-modal" class="paper-modal" role="dialog" aria-modal="true" aria-labelledby="case-title" hidden>
         <div class="modal-backdrop" data-close-modal="case-modal"></div>
         <div class="modal-sheet card-white">
             <button type="button" class="modal-close" data-close-modal="case-modal"
                 aria-label="Close case study">×</button>
             <div class="case-media-wrap">
-                <img id="case-image" src="" alt="" />
+                <div id="case-media-stage" class="case-media-stage"></div>
                 <div id="case-thumbs" class="case-thumbs" hidden></div>
             </div>
             <div class="case-content">
                 <span id="case-eyebrow" class="section-kicker kicker-yellow"></span>
                 <h3 id="case-title" class="case-title"></h3>
-                <div class="case-blocks">
-                    <div class="case-block">
-                        <strong>Goal</strong>
-                        <p id="case-goal"></p>
-                    </div>
-                    <div class="case-block">
-                        <strong>How it works</strong>
-                        <p id="case-build"></p>
-                    </div>
-                </div>
-                <ul id="case-highlights" class="case-highlights"></ul>
+                <p id="case-summary" class="case-summary"></p>
+                <p id="case-role" class="case-role"></p>
                 <ul id="case-stack" class="mini-tags"></ul>
                 <div id="case-actions" class="project-links"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Semester Journey Card Modal -->
+    <div id="sem-modal" class="paper-modal" role="dialog" aria-modal="true" aria-labelledby="sem-title" hidden>
+        <div class="modal-backdrop" data-close-modal="sem-modal"></div>
+        <div class="sem-sheet card-white">
+            <button type="button" class="modal-close" data-close-modal="sem-modal"
+                aria-label="Close semester details">×</button>
+            <span id="sem-status-pill" class="sem-pill"></span>
+            <h3 id="sem-title" class="case-title"></h3>
+            <p id="sem-label" class="sem-label-text"></p>
+            <div class="sem-note-box">
+                <strong id="sem-prompt-title"></strong>
+                <p id="sem-note"></p>
             </div>
         </div>
     </div>
@@ -854,6 +799,7 @@
         </div>
     </div>
 
+    <script src="./data.js" defer></script>
     <script src="./app.js" defer></script>
 </body>
 
