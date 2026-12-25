@@ -24,7 +24,7 @@
         href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Caveat:wght@600;700&display=swap"
         rel="stylesheet" />
 
-    <link rel="stylesheet" href="./style.css?v=20261225l" />
+    <link rel="stylesheet" href="./style.css?v=20261225t" />
 
     <!-- Pre-paint check: skip intro cleanly on repeat visits or reduced motion -->
     <script>
@@ -34,7 +34,7 @@
                 var params = new URLSearchParams(window.location.search);
                 var forceIntro = params.get('intro') === '1';
                 var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                var seen = localStorage.getItem('om_popup_book_seen_v7') === '1';
+                var seen = localStorage.getItem('om_popup_book_seen_v8') === '1';
                 if (reduce) {
                     root.setAttribute('data-intro', 'ready');
                     root.setAttribute('data-motion', 'reduced');
@@ -51,34 +51,308 @@
 </head>
 
 <body>
-    <!-- Cinematic 3-shot real library opening sequence -->
-    <div id="intro-overlay" class="intro-overlay" aria-label="Loading portfolio">
-        <div class="cinema-stage" aria-hidden="true">
-            <img class="cinema-shot shot-1" src="./images/lib-1.jpg" alt="" />
-            <img class="cinema-shot shot-2" src="./images/lib-2.jpg" alt="" />
-            <img class="cinema-shot shot-3" src="./images/lib-3.jpg" alt="" />
-            <div class="cinema-vignette"></div>
+    <!-- Complete continuous 3D hardcover book opening sequence (zero cut shots) -->
+    <div id="intro-overlay" class="intro-overlay" role="dialog" aria-modal="true" aria-label="Opening portfolio book">
+        <!-- Two-half parting curtain that splits open like book covers revealing the live portfolio -->
+        <div class="intro-curtain curtain-left" id="intro-curtain-left" aria-hidden="true">
+            <span class="curtain-trim"></span>
+        </div>
+        <div class="intro-curtain curtain-right" id="intro-curtain-right" aria-hidden="true">
+            <span class="curtain-trim"></span>
+        </div>
 
-            <!-- Printed title emerging over the open cream pages on shot 3 -->
-            <div class="cinema-page-title">
-                <span class="cinema-vol">VOL. 01 · 2029</span>
-                <strong>Om Giri Goswami</strong>
-                <span class="cinema-sub">B.Tech CSE · JEC Jabalpur</span>
+        <div class="b3d-stage" id="b3d-stage" aria-hidden="true">
+            <!-- Camera rig (continuous perspective orbit, glide-in, and pointer parallax) -->
+            <div class="b3d-camera" id="b3d-camera">
+                <!-- Dynamic grounded shadow that expands & shifts as the book opens -->
+                <div class="b3d-floor-shadow" id="b3d-floor-shadow"></div>
+
+                <!-- True volumetric 3D book assembly -->
+                <div class="b3d-book" id="b3d-book">
+                    <!-- 3D Back Hardcover Board (stationary base with outer cloth & inner cream endpaper) -->
+                    <div class="b3d-back">
+                        <div class="b3d-back-outer">
+                            <span class="b3d-back-seal">OGG</span>
+                            <span class="b3d-back-meta">B.TECH CSE · 2029</span>
+                        </div>
+                        <div class="b3d-back-inner">
+                            <div class="b3d-endpaper-frame">
+                                <span class="b3d-ep-kicker">EDITION 2026</span>
+                                <span class="b3d-ep-note">JEC Jabalpur</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right-side page-block thickness walls (shrink subtly as leaves flip to the left) -->
+                    <div class="b3d-block-right" id="b3d-block-right">
+                        <span class="b3d-edge-face b3d-edge-top"></span>
+                        <span class="b3d-edge-face b3d-edge-bottom"></span>
+                        <span class="b3d-edge-face b3d-edge-fore"></span>
+                    </div>
+
+                    <!-- Left-side accumulated page-block rim (grows smoothly as leaves land on the left) -->
+                    <div class="b3d-block-left" id="b3d-block-left">
+                        <span class="b3d-left-edge"></span>
+                    </div>
+
+                    <!-- Final Right Spread Page (revealed when all 4 leaves finish turning; 3D pop-up diorama rises!) -->
+                    <div class="b3d-inside-right" id="b3d-inside-right">
+                        <div class="b3d-spread-header">
+                            <span class="b3d-kicker">VOL. 01 · 2029</span>
+                            <span class="b3d-page-no">09</span>
+                        </div>
+
+                        <div class="b3d-feature-hero">
+                            <div class="b3d-polaroid b3d-pop-card">
+                                <span class="b3d-tape" aria-hidden="true"></span>
+                                <div class="b3d-polaroid-img">
+                                    <img src="./images/profile.jpg" alt="" />
+                                </div>
+                                <span class="b3d-polaroid-cap">Om · Sem 3</span>
+                            </div>
+                            <div class="b3d-feature-copy">
+                                <span class="b3d-feature-hand">hello there!</span>
+                                <strong class="b3d-welcome-title">Let's build real things.</strong>
+                                <p class="b3d-welcome-sub">Web apps, AI tools &amp; competition robots at JEC Jabalpur.</p>
+                            </div>
+                        </div>
+
+                        <div class="b3d-pop-grid" id="b3d-pop-stack">
+                            <div class="b3d-tile b3d-tile-yellow b3d-pop-card">
+                                <strong>Web Apps</strong>
+                                <span>SIH '26 · CodeKumbh</span>
+                            </div>
+                            <div class="b3d-tile b3d-tile-green b3d-pop-card">
+                                <strong>AI Tools</strong>
+                                <span>Gemini · Python</span>
+                            </div>
+                            <div class="b3d-tile b3d-tile-orange b3d-pop-card">
+                                <strong>Robots</strong>
+                                <span>e-Yantra · ESP32</span>
+                            </div>
+                        </div>
+
+                        <div class="b3d-spread-foot">
+                            <span class="b3d-foot-stat">5 projects · 3+ awards</span>
+                            <span class="b3d-hand-cta">opening now →</span>
+                        </div>
+                        <div class="b3d-gutter-shadow b3d-gutter-left"></div>
+                    </div>
+
+                    <!-- 4 Individually Hinged Double-Sided 3D Flipping Leaves -->
+                    <!-- Leaf 3 (bottom of right stack -> lands as LEFT page of final spread) -->
+                    <div class="b3d-leaf" data-leaf="3">
+                        <div class="b3d-leaf-face b3d-leaf-front">
+                            <div class="b3d-leaf-top">
+                                <span>CHAPTER 05</span>
+                                <span>07</span>
+                            </div>
+                            <div class="b3d-leaf-art art-rentz" aria-hidden="true">
+                                <span class="art-kicker">LIST · BOOK · TRACK</span>
+                                <strong>RENTZ</strong>
+                                <span class="art-bar"></span>
+                            </div>
+                            <strong class="b3d-leaf-title">Rentz</strong>
+                            <span class="b3d-leaf-badge badge-yellow">Web Prototype</span>
+                            <p class="b3d-leaf-desc">Rental listings &amp; booking workflows built with Node.js &amp; Supabase.</p>
+                            <div class="b3d-leaf-shade"></div>
+                            <div class="b3d-leaf-sheen"></div>
+                        </div>
+                        <div class="b3d-leaf-face b3d-leaf-back b3d-index-leaf">
+                            <span class="b3d-corner-tape" aria-hidden="true"></span>
+                            <div class="b3d-leaf-top">
+                                <span>08</span>
+                                <span>FOLIO MAP</span>
+                            </div>
+                            <div class="b3d-index-head">
+                                <strong class="b3d-index-title">Om's Folio</strong>
+                                <span class="b3d-index-hand">edition 2026</span>
+                            </div>
+                            <ul class="b3d-index-list">
+                                <li><i class="ix-dot ix-yellow"></i><strong>Web Apps</strong><span class="ix-pg">03</span></li>
+                                <li><i class="ix-dot ix-orange"></i><strong>AI Tools</strong><span class="ix-pg">05</span></li>
+                                <li><i class="ix-dot ix-green"></i><strong>Robotics</strong><span class="ix-pg">07</span></li>
+                                <li><i class="ix-dot ix-blue"></i><strong>Awards &amp; Certs</strong><span class="ix-pg">09</span></li>
+                                <li><i class="ix-dot ix-ink"></i><strong>Contact</strong><span class="ix-pg">11</span></li>
+                            </ul>
+                            <div class="b3d-index-foot">
+                                <div class="b3d-index-stamp">
+                                    <strong>OGG</strong>
+                                    <span>VOL. 01</span>
+                                </div>
+                                <span class="b3d-index-meta">B.Tech CSE · '29<br />JEC Jabalpur</span>
+                            </div>
+                            <div class="b3d-leaf-shade"></div>
+                            <div class="b3d-leaf-sheen"></div>
+                        </div>
+                    </div>
+
+                    <!-- Leaf 2 -->
+                    <div class="b3d-leaf" data-leaf="2">
+                        <div class="b3d-leaf-face b3d-leaf-front">
+                            <div class="b3d-leaf-top">
+                                <span>CHAPTER 03</span>
+                                <span>05</span>
+                            </div>
+                            <div class="b3d-leaf-art art-eco" aria-hidden="true">
+                                <span class="art-kicker">IIT BOMBAY · STAGE 2</span>
+                                <strong>e-YANTRA</strong>
+                                <span class="art-bar"></span>
+                            </div>
+                            <strong class="b3d-leaf-title">Eco Balancer</strong>
+                            <span class="b3d-leaf-badge badge-green">Top 100 · e-Yantra</span>
+                            <p class="b3d-leaf-desc">Inverted pendulum control in CoppeliaSim · IIT Bombay Stage 2.</p>
+                            <div class="b3d-leaf-shade"></div>
+                            <div class="b3d-leaf-sheen"></div>
+                        </div>
+                        <div class="b3d-leaf-face b3d-leaf-back">
+                            <div class="b3d-leaf-top">
+                                <span>06</span>
+                                <span>CHAPTER 04</span>
+                            </div>
+                            <div class="b3d-leaf-photo"><img src="./images/robot.jpg" alt="" /></div>
+                            <strong class="b3d-leaf-title">RC Racing Robot</strong>
+                            <span class="b3d-leaf-badge badge-orange">Best Innovation</span>
+                            <p class="b3d-leaf-desc">ESP32 wireless racer built for Inertia 2.0 competition.</p>
+                            <div class="b3d-leaf-shade"></div>
+                            <div class="b3d-leaf-sheen"></div>
+                        </div>
+                    </div>
+
+                    <!-- Leaf 1 -->
+                    <div class="b3d-leaf" data-leaf="1">
+                        <div class="b3d-leaf-face b3d-leaf-front">
+                            <div class="b3d-leaf-top">
+                                <span>CHAPTER 01</span>
+                                <span>03</span>
+                            </div>
+                            <div class="b3d-leaf-photo"><img src="./images/weathergpt.jpg?v=20261225m" alt="" /></div>
+                            <strong class="b3d-leaf-title">WeatherGPT</strong>
+                            <span class="b3d-leaf-badge badge-yellow">SIH 2026 · PS 26068</span>
+                            <p class="b3d-leaf-desc">Multilingual AI weather &amp; NDMA alert platform for India.</p>
+                            <div class="b3d-leaf-shade"></div>
+                            <div class="b3d-leaf-sheen"></div>
+                        </div>
+                        <div class="b3d-leaf-face b3d-leaf-back">
+                            <div class="b3d-leaf-top">
+                                <span>04</span>
+                                <span>CHAPTER 02</span>
+                            </div>
+                            <div class="b3d-leaf-photo"><img src="./images/jec-resolve.jpg" alt="" /></div>
+                            <strong class="b3d-leaf-title">JEC-Resolve</strong>
+                            <span class="b3d-leaf-badge badge-orange">CodeKumbh 2.0 Winner</span>
+                            <p class="b3d-leaf-desc">Best in Open Innovation — campus grievance tracking app.</p>
+                            <div class="b3d-leaf-shade"></div>
+                            <div class="b3d-leaf-sheen"></div>
+                        </div>
+                    </div>
+
+                    <!-- Leaf 0 (top of right stack -> revealed right as front hardcover opens!) -->
+                    <div class="b3d-leaf" data-leaf="0">
+                        <div class="b3d-leaf-face b3d-leaf-front b3d-title-leaf">
+                            <span class="b3d-title-rule"></span>
+                            <span class="b3d-kicker">PORTFOLIO FOLIO · 2026</span>
+                            <strong class="b3d-title-name">Om Giri<br />Goswami</strong>
+                            <p class="b3d-title-roles">Web Apps · AI Tools · Robotics</p>
+                            <span class="b3d-title-pill">JEC Jabalpur · Class of 2029</span>
+                            <span class="b3d-title-rule"></span>
+                            <span class="b3d-title-hint">turning chapters →</span>
+                            <div class="b3d-leaf-shade"></div>
+                            <div class="b3d-leaf-sheen"></div>
+                        </div>
+                        <div class="b3d-leaf-face b3d-leaf-back b3d-about-leaf">
+                            <div class="b3d-leaf-top">
+                                <span>02</span>
+                                <span>PROFILE</span>
+                            </div>
+                            <span class="b3d-about-hand">hello, I'm Om!</span>
+                            <strong class="b3d-about-big">Building useful things for real problems.</strong>
+                            <ul class="b3d-about-facts">
+                                <li>B.Tech CSE · Sem 3</li>
+                                <li>Best in Open Innovation</li>
+                                <li>e-Yantra Top 100</li>
+                                <li>Innovation Ambassador</li>
+                            </ul>
+                            <div class="b3d-leaf-shade"></div>
+                            <div class="b3d-leaf-sheen"></div>
+                        </div>
+                    </div>
+
+                    <!-- 3D Hanging Orange Bookmark Ribbon anchored at spine top -->
+                    <div class="b3d-ribbon" id="b3d-ribbon">
+                        <span class="b3d-ribbon-tail"></span>
+                    </div>
+
+                    <!-- True 3D Volumetric Cloth Spine wall connecting back and front boards -->
+                    <div class="b3d-spine" id="b3d-spine">
+                        <span class="spine-band"></span>
+                        <span class="spine-stitch"></span>
+                        <span class="b3d-spine-title">OM GIRI · VOL. 01</span>
+                        <span class="spine-stitch"></span>
+                        <span class="spine-band"></span>
+                    </div>
+
+                    <!-- Hinged 3D Front Hardcover Board (outer editorial cover + inner Ex Libris bookplate) -->
+                    <div class="b3d-front" id="b3d-front">
+                        <div class="b3d-front-outer">
+                            <div class="b3d-cover-hinge">
+                                <span class="spine-band"></span>
+                                <span class="spine-stitch"></span>
+                                <span class="spine-band"></span>
+                                <span class="spine-stitch"></span>
+                                <span class="spine-band"></span>
+                            </div>
+                            <span class="book-cap cap-tr"></span>
+                            <span class="book-cap cap-br"></span>
+                            <div class="b3d-cover-body">
+                                <span class="b3d-vol-pill">VOL. 01 · 2029</span>
+                                <div class="b3d-cover-photo">
+                                    <img src="./images/profile.jpg" alt="Om Giri Goswami" />
+                                </div>
+                                <strong class="b3d-cover-name">Om Giri Goswami</strong>
+                                <span class="b3d-cover-rule"></span>
+                                <span class="b3d-cover-sub">B.Tech CSE · JEC Jabalpur</span>
+                            </div>
+                            <div class="b3d-cover-foil" id="b3d-cover-foil"></div>
+                        </div>
+                        <!-- Thick board edge rim visible during cover rotation -->
+                        <div class="b3d-front-edge"></div>
+                        <div class="b3d-front-inner">
+                            <div class="b3d-exlibris">
+                                <span class="b3d-ex-kicker">EX LIBRIS</span>
+                                <strong class="b3d-ex-mono">OGG</strong>
+                                <span class="b3d-ex-rule"></span>
+                                <span class="b3d-ex-name">Om Giri Goswami</span>
+                                <small class="b3d-ex-school">Jabalpur Engineering College</small>
+                            </div>
+                            <div class="b3d-cover-inner-shade" id="b3d-cover-inner-shade"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- Subtle film caption + thin golden progress bar -->
-        <div class="cinema-hud" aria-hidden="true">
-            <span class="cinema-caption" id="cinema-caption">Entering the library…</span>
-            <div class="cinema-progress">
-                <div class="cinema-progress-fill" id="intro-progress-fill"></div>
+        <!-- Clean bottom control bar: caption, scrubbable progress bar, pause/play & skip -->
+        <div class="intro-controls">
+            <div class="intro-hud">
+                <button type="button" id="intro-play-toggle" class="intro-icon-btn" aria-label="Pause opening animation" title="Pause / Play (Space)">
+                    <span class="intro-toggle-icon" id="intro-toggle-icon" aria-hidden="true">❚❚</span>
+                </button>
+                <span class="intro-caption" id="intro-caption">Preparing folio…</span>
+                <div class="intro-scrub" id="intro-scrub" role="slider" tabindex="0"
+                    aria-label="Scrub opening animation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="intro-scrub-track">
+                        <div class="intro-scrub-fill" id="intro-progress-fill"></div>
+                    </div>
+                    <span class="intro-scrub-thumb" id="intro-scrub-thumb" aria-hidden="true"></span>
+                </div>
+                <span class="intro-pct" id="intro-progress-pct">0%</span>
             </div>
-            <span class="cinema-pct" id="intro-progress-pct">0%</span>
-        </div>
 
-        <button type="button" id="skip-intro" class="skip-btn" aria-label="Skip loading animation">
-            Skip
-        </button>
+            <button type="button" id="skip-intro" class="skip-btn" aria-label="Skip opening animation">
+                Skip
+            </button>
+        </div>
     </div>
 
     <!-- Opt-in FPS Counter (visible ONLY with ?fps=1 in URL) -->
@@ -510,7 +784,7 @@
     </div>
 
     <script src="./data.js?v=20261225m" defer></script>
-    <script src="./app.js?v=20261225l" defer></script>
+    <script src="./app.js?v=20261225t" defer></script>
 </body>
 
 </html>

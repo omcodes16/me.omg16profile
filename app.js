@@ -13,7 +13,7 @@
     const DATA = window.PORTFOLIO_DATA;
     if (!DATA) return;
 
-    const STORAGE_KEY = 'om_popup_book_seen_v7';
+    const STORAGE_KEY = 'om_popup_book_seen_v8';
     const root = document.documentElement;
     const prefersReducedMotion =
         window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -26,12 +26,51 @@
     };
 
     /* ----------------------------------------------------------------------
-       1. Cinematic 3-shot real library opening sequence
-          shot1 (walk in) -> shot2 (take book) -> shot3 (open book) -> zooming -> ready
+       1. Complete Continuous 3D Hardcover Book Opening Sequence
+          Single unbroken rAF timeline (zero cut shots):
+          0.00–0.21  Arrive & orbit hardcover into hero 3/4 view + foil sweep
+          0.18–0.42  Spine-hinged front cover opens (-175°) while centering spread
+          0.37–0.72  4 staggered double-sided leaves peel & arch across the spine
+          0.60–0.80  3D pop-up cards spring upright on the final spread
+          0.80–1.00  Parting book-cover curtains & smooth 3D glide-to-dock onto hero
        ---------------------------------------------------------------------- */
+    const introOverlay = document.getElementById('intro-overlay');
+    const curtainLeft = document.getElementById('intro-curtain-left');
+    const curtainRight = document.getElementById('intro-curtain-right');
+    const curtainTrimLeft = curtainLeft?.querySelector('.curtain-trim');
+    const curtainTrimRight = curtainRight?.querySelector('.curtain-trim');
+    const introControls = introOverlay?.querySelector('.intro-controls');
+    const heroFlipbookEl = document.getElementById('flipbook');
+    const b3dStage = document.getElementById('b3d-stage');
+    const b3dCamera = document.getElementById('b3d-camera');
+    const b3dBook = document.getElementById('b3d-book');
+    const b3dFront = document.getElementById('b3d-front');
+    const b3dSpine = document.getElementById('b3d-spine');
+    const b3dCoverFoil = document.getElementById('b3d-cover-foil');
+    const b3dCoverInnerShade = document.getElementById('b3d-cover-inner-shade');
+    const b3dFloorShadow = document.getElementById('b3d-floor-shadow');
+    const b3dBlockRight = document.getElementById('b3d-block-right');
+    const b3dBlockLeft = document.getElementById('b3d-block-left');
+    const b3dRibbon = document.getElementById('b3d-ribbon');
+    const b3dLeaves = Array.from(document.querySelectorAll('.b3d-leaf')).sort(
+        (a, b) => Number(a.dataset.leaf) - Number(b.dataset.leaf)
+    );
+    const b3dLeafParts = b3dLeaves.map((leaf) => ({
+        el: leaf,
+        frontShade: leaf.querySelector('.b3d-leaf-front .b3d-leaf-shade'),
+        frontSheen: leaf.querySelector('.b3d-leaf-front .b3d-leaf-sheen'),
+        backShade: leaf.querySelector('.b3d-leaf-back .b3d-leaf-shade'),
+        backSheen: leaf.querySelector('.b3d-leaf-back .b3d-leaf-sheen'),
+    }));
+    const b3dPopCards = Array.from(document.querySelectorAll('.b3d-pop-card'));
+
     const progressFill = document.getElementById('intro-progress-fill');
+    const scrubThumb = document.getElementById('intro-scrub-thumb');
+    const scrubEl = document.getElementById('intro-scrub');
     const progressPct = document.getElementById('intro-progress-pct');
-    const captionEl = document.getElementById('cinema-caption');
+    const captionEl = document.getElementById('intro-caption');
+    const playToggleBtn = document.getElementById('intro-play-toggle');
+    const toggleIconEl = document.getElementById('intro-toggle-icon');
     const skipBtn = document.getElementById('skip-intro');
     const replayIntroBtn = document.getElementById('replay-intro');
 
@@ -42,36 +81,331 @@
     const fpsMinEl = document.getElementById('fps-min');
     const fpsReplayBtn = document.getElementById('fps-replay');
 
-    const SHOT_IMAGES = ['./images/lib-1.jpg', './images/lib-2.jpg', './images/lib-3.jpg'];
-    const SHOT2_START_MS = 1650;
-    const SHOT3_START_MS = 3300;
-    const ZOOM_START_MS = 4850;
-    const INTRO_TOTAL_MS = 5500;
+    const INTRO_IMAGES = [
+        './images/profile.jpg',
+        './images/weathergpt.jpg?v=20261225m',
+        './images/jec-resolve.jpg',
+        './images/robot.jpg',
+    ];
+    const INTRO_TOTAL_MS = 5200;
+    const LEAF_WINDOWS = [
+        { start: 0.37, end: 0.51, target: -174 },
+        { start: 0.44, end: 0.58, target: -173 },
+        { start: 0.51, end: 0.65, target: -172 },
+        { start: 0.58, end: 0.72, target: -171 },
+    ];
+    const POP_CARD_TILTS = [-4, -1.5, 1, -1];
+
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const seg = (t, a, b) => clamp01((t - a) / (b - a));
+    const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+    const easeInOutCubic = (x) =>
+        x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const easeInOutQuart = (x) =>
+        x < 0.5 ? 8 * x * x * x * x : 1 - Math.pow(-2 * x + 2, 4) / 2;
+    const easeOutBack = (x, c1 = 1.45) => {
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    };
 
     let introRaf = 0;
     let loadTimer = 0;
     let introActive = false;
-    let introPaused = false;
+    let introUserPaused = false;
+    let introTabPaused = false;
+    let introScrubbing = false;
     let introElapsed = 0;
     let introLastNow = 0;
+
+    // Cached dimensions & live hero book dock target (refreshed on start/replay/resize)
+    let bookW = 300;
+    let bookDepth = 40;
+    let fitScaleOpen = 1;
+    let dockOffsetX = 0;
+    let dockOffsetY = 0;
+    let dockScale = 0.8;
+
+    // Smooth pointer parallax
+    let ptrTargetX = 0;
+    let ptrTargetY = 0;
+    let ptrCurrX = 0;
+    let ptrCurrY = 0;
+
     let fpsLastTs = 0;
     let fpsFrames = 0;
     let fpsWindow = 0;
     let fpsLowest = Infinity;
 
+    function measureBook() {
+        if (!introOverlay || !b3dBook) return;
+        const measuredW = b3dBook.offsetWidth;
+        if (measuredW > 0) bookW = measuredW;
+        const measuredBd = b3dSpine ? b3dSpine.offsetWidth : 0;
+        if (measuredBd > 0) {
+            bookDepth = measuredBd;
+        } else {
+            const rawBd = parseFloat(window.getComputedStyle(introOverlay).getPropertyValue('--bd'));
+            if (Number.isFinite(rawBd) && rawBd > 0) bookDepth = rawBd;
+        }
+        const vw = window.innerWidth || 1024;
+        const vh = window.innerHeight || 768;
+        const spreadW = bookW * 2 + 34;
+        fitScaleOpen = vw < spreadW ? Math.max(0.72, vw / spreadW) : 1;
+
+        // Compute smooth 3D dock destination matching the live hero #flipbook slot
+        if (heroFlipbookEl) {
+            const r = heroFlipbookEl.getBoundingClientRect();
+            if (r.width > 60 && r.height > 60) {
+                const stageCx = vw * 0.5;
+                const stageCy = (vh - 68) * 0.5;
+                dockOffsetX = r.left + r.width * 0.5 - stageCx;
+                dockOffsetY = r.top + r.height * 0.5 - stageCy;
+                dockScale = Math.max(0.56, Math.min(0.92, r.width / (bookW * 2)));
+            }
+        }
+    }
+
+    function updatePlayButtonUI() {
+        const paused = introUserPaused || introScrubbing;
+        if (toggleIconEl) toggleIconEl.textContent = paused ? '▶' : '❚❚';
+        if (playToggleBtn) {
+            playToggleBtn.setAttribute(
+                'aria-label',
+                paused ? 'Play opening animation' : 'Pause opening animation'
+            );
+        }
+    }
+
     function setLoadProgress(ratio) {
-        const c = Math.max(0, Math.min(1, ratio));
-        if (progressFill) progressFill.style.transform = `scaleX(${c.toFixed(3)})`;
-        if (progressPct) progressPct.textContent = `${Math.round(c * 100)}%`;
+        const c = clamp01(ratio);
+        const pct = Math.round(c * 100);
+        if (progressFill) progressFill.style.transform = `scaleX(${c.toFixed(4)})`;
+        if (scrubThumb) scrubThumb.style.left = `${(c * 100).toFixed(2)}%`;
+        if (progressPct) progressPct.textContent = `${pct}%`;
+        if (scrubEl) scrubEl.setAttribute('aria-valuenow', String(pct));
     }
 
     function setIntroState(state) {
-        if (root.getAttribute('data-intro') === state) return;
-        root.setAttribute('data-intro', state);
+        if (root.getAttribute('data-intro') !== state) {
+            root.setAttribute('data-intro', state);
+        }
+    }
+
+    function updateCaption(t) {
         if (!captionEl) return;
-        if (state === 'loading' || state === 'shot1') captionEl.textContent = 'Entering the library…';
-        else if (state === 'shot2') captionEl.textContent = 'Picking up the portfolio…';
-        else if (state === 'shot3') captionEl.textContent = 'Opening Om Giri Goswami · Vol. 01';
+        if (t < 0.19) captionEl.textContent = 'Setting the folio…';
+        else if (t < 0.39) captionEl.textContent = 'Opening hardcover…';
+        else if (t < 0.72) captionEl.textContent = 'Turning chapters…';
+        else if (t < 0.87) captionEl.textContent = 'Pop-up spread ready';
+        else captionEl.textContent = 'Entering portfolio…';
+    }
+
+    // Renders the complete volumetric 3D scene for any normalized time t ∈ [0, 1]
+    function renderIntroFrame(tRaw) {
+        const t = clamp01(tRaw);
+        const bdHalf = bookDepth * 0.5;
+        const pageGap = Math.max(2.2, (bookDepth - 14) / 6);
+
+        // Smooth pointer parallax
+        ptrCurrX += (ptrTargetX - ptrCurrX) * 0.09;
+        ptrCurrY += (ptrTargetY - ptrCurrY) * 0.09;
+
+        // 1. Arrival & orbit (0.00 -> 0.21)
+        const arrive = easeOutCubic(seg(t, 0.0, 0.21));
+        const arriveBounce = easeOutBack(seg(t, 0.0, 0.22), 1.05);
+
+        // 2. Hardcover open (0.18 -> 0.42)
+        const openRaw = seg(t, 0.18, 0.42);
+        const openP = easeInOutCubic(openRaw);
+        const coverAngle = lerp(0, -175, openP);
+        // Hinge smoothly travels from front (+bdHalf) to flush beside back board (-bdHalf + 1.5)
+        const coverZ = lerp(bdHalf, -bdHalf + 1.5, openP);
+
+        // 3. Leaf progress tracking
+        let turnedSum = 0;
+        const leafStates = LEAF_WINDOWS.map((win, idx) => {
+            const lp = easeInOutCubic(seg(t, win.start, win.end));
+            turnedSum += lp;
+            return { idx, lp, angle: lerp(0, win.target, lp) };
+        });
+        const avgTurned = turnedSum / LEAF_WINDOWS.length;
+
+        // 4. Parting book-cover curtains & 3D glide-to-dock transition (0.80 -> 1.00)
+        //    No ordinary zoom-into-face — curtains part open like covers revealing the live portfolio
+        //    while the 3D book smoothly docks toward the hero #flipbook slot!
+        const curtainP = easeInOutQuart(seg(t, 0.81, 1.0));
+        const dockP = easeInOutCubic(seg(t, 0.80, 0.98));
+        const settleP = easeInOutCubic(seg(t, 0.68, 0.80));
+        const bookFadeP = easeInOutCubic(seg(t, 0.87, 0.99));
+
+        // 5. Camera transform (single unbroken orbit + graceful dock glide!)
+        let camRotX = lerp(32, 16, arrive);
+        camRotX = lerp(camRotX, 11, openP);
+        camRotX = lerp(camRotX, 9, settleP);
+        camRotX = lerp(camRotX, 4, dockP);
+
+        let camRotY = lerp(-42, -19, arrive);
+        camRotY = lerp(camRotY, -2, openP);
+        camRotY = lerp(camRotY, 0, settleP);
+        camRotY = lerp(camRotY, -12, dockP);
+
+        let camRotZ = lerp(-6, -1.4, arrive);
+        camRotZ = lerp(camRotZ, 0, openP);
+        camRotZ = lerp(camRotZ, 1.2, dockP);
+
+        const camX = lerp(0, dockOffsetX, dockP);
+        const camY = lerp(42, 0, arriveBounce) - Math.sin(openP * Math.PI) * 10 + lerp(0, dockOffsetY, dockP);
+        const camZ = lerp(-240, 0, arrive) - lerp(0, 60, dockP);
+
+        const baseScale = lerp(0.84, 1, arriveBounce);
+        const spreadFit = lerp(1, fitScaleOpen, openP);
+        const targetDockScale = dockScale / Math.max(0.5, spreadFit);
+        const camScale = baseScale * spreadFit * lerp(1, targetDockScale, dockP);
+
+        const parWeight = 1 - dockP;
+        const parY = ptrCurrX * 7 * parWeight;
+        const parX = -ptrCurrY * 5 * parWeight;
+
+        if (b3dCamera) {
+            b3dCamera.style.transform =
+                `translate3d(${camX.toFixed(2)}px, ${camY.toFixed(2)}px, ${camZ.toFixed(1)}px) ` +
+                `scale(${camScale.toFixed(4)}) ` +
+                `rotateX(${(camRotX + parX).toFixed(2)}deg) ` +
+                `rotateY(${(camRotY + parY).toFixed(2)}deg) ` +
+                `rotateZ(${camRotZ.toFixed(2)}deg)`;
+        }
+
+        // Shift book right by half a cover width as the cover opens so the 2-page spread stays centered!
+        const bookShiftX = bookW * 0.5 * openP;
+        if (b3dBook) {
+            b3dBook.style.transform = `translate3d(${bookShiftX.toFixed(2)}px, 0px, 0px)`;
+        }
+
+        // Dynamic floor shadow tracks spread width & gently softens away as book glides off table
+        if (b3dFloorShadow) {
+            const shShiftX = -bookW * 0.5 * openP;
+            const shScaleX = lerp(0.92, 1.98, openP) * lerp(1, 0.85, dockP);
+            const shScaleY = lerp(0.75, 1.05, arrive) * lerp(1, 0.6, dockP);
+            const shOpacity = lerp(0.28, 0.9, arrive) * (1 - dockP);
+            b3dFloorShadow.style.transform =
+                `translate3d(${shShiftX.toFixed(1)}px, 0px, -40px) ` +
+                `scale(${shScaleX.toFixed(3)}, ${shScaleY.toFixed(3)})`;
+            b3dFloorShadow.style.opacity = shOpacity.toFixed(3);
+        }
+
+        // Front hardcover rotation, hinge depth, z-order swap at -90deg
+        if (b3dFront) {
+            b3dFront.style.transform =
+                `translateZ(${coverZ.toFixed(2)}px) rotateY(${coverAngle.toFixed(2)}deg)`;
+            b3dFront.style.zIndex = coverAngle > -90 ? '40' : '4';
+        }
+
+        // Diagonal specular foil sweep across closed cover (strictly inset:0 — zero 3D plane tearing)
+        if (b3dCoverFoil) {
+            const foilP = seg(t, 0.06, 0.28);
+            const foilPos = lerp(0, 100, easeInOutCubic(foilP));
+            const foilOpacity = Math.sin(foilP * Math.PI) * 0.9 * (1 - openP);
+            b3dCoverFoil.style.backgroundPosition = `${foilPos.toFixed(1)}% 0%`;
+            b3dCoverFoil.style.opacity = foilOpacity.toFixed(3);
+        }
+
+        if (b3dCoverInnerShade) {
+            b3dCoverInnerShade.style.opacity = (Math.sin(openP * Math.PI) * 0.58).toFixed(3);
+        }
+
+        // Volumetric cloth spine compresses smoothly behind the hinge as cover lays flat open
+        if (b3dSpine) {
+            const spineZ = lerp(0, -bdHalf, openP);
+            const spineScaleX = lerp(1, 0.34, openP);
+            b3dSpine.style.transform =
+                `translateZ(${spineZ.toFixed(2)}px) rotateY(-90deg) scaleX(${spineScaleX.toFixed(3)})`;
+            b3dSpine.style.opacity = (1 - bookFadeP * 0.5).toFixed(3);
+        }
+
+        // Right & left page-block thickness rims
+        if (b3dBlockRight) {
+            const blockFade = clamp01(1 - Math.max(0, avgTurned - 0.1) * 1.12);
+            b3dBlockRight.style.opacity = blockFade.toFixed(3);
+        }
+        if (b3dBlockLeft) {
+            const leftStackVis = clamp01((avgTurned - 0.15) * 1.4);
+            b3dBlockLeft.style.opacity = leftStackVis.toFixed(3);
+        }
+
+        // 4 double-sided flipping leaves with parabolic Z-arch, dynamic Z-index & lighting
+        leafStates.forEach(({ idx, lp, angle }) => {
+            const part = b3dLeafParts[idx];
+            if (!part) return;
+            const rightZ = -bdHalf + 6 + (LEAF_WINDOWS.length - 1 - idx) * pageGap;
+            const leftZ = -bdHalf + 4 + idx * pageGap;
+            const archZ = Math.sin(lp * Math.PI) * 16;
+            const leafZ = lerp(rightZ, leftZ, lp) + archZ;
+
+            part.el.style.transform =
+                `translateZ(${leafZ.toFixed(2)}px) rotateY(${angle.toFixed(2)}deg)`;
+            // Swap stacking order exactly at vertical (-90°) so leaves never intersect or flicker!
+            part.el.style.zIndex = angle > -90 ? String(10 + (LEAF_WINDOWS.length - idx)) : String(20 + idx);
+
+            const shade = Math.sin(lp * Math.PI) * 0.72;
+            const sheen = Math.sin(lp * Math.PI) * 0.42;
+            if (part.frontShade) part.frontShade.style.opacity = (angle > -90 ? shade : 0).toFixed(3);
+            if (part.frontSheen) part.frontSheen.style.opacity = (angle > -90 ? sheen : 0).toFixed(3);
+            if (part.backShade) part.backShade.style.opacity = (angle <= -90 ? shade : 0).toFixed(3);
+            if (part.backSheen) part.backSheen.style.opacity = (angle <= -90 ? sheen : 0).toFixed(3);
+        });
+
+        // Hanging bookmark ribbon gently sways with book motion & page breeze
+        if (b3dRibbon) {
+            const sway =
+                Math.sin(t * Math.PI * 5.2) * (1 - t * 0.55) * 6.5 * arrive +
+                Math.sin(openP * Math.PI) * -5;
+            const ribbonZ = -bdHalf + 8 + LEAF_WINDOWS.length * pageGap;
+            b3dRibbon.style.transform =
+                `translateZ(${ribbonZ.toFixed(2)}px) rotateZ(${sway.toFixed(2)}deg)`;
+            b3dRibbon.style.opacity = (0.35 + 0.65 * openP).toFixed(3);
+        }
+
+        // 3D Pop-Up Diorama (Polaroid + 3 discipline tiles) springs upright as Leaf 3 clears!
+        b3dPopCards.forEach((card, idx) => {
+            const cardStart = 0.58 + idx * 0.032;
+            const cardP = clamp01(seg(t, cardStart, cardStart + 0.12));
+            const spring = easeOutBack(cardP, 1.45);
+            const popZ = lerp(0, 12 + idx * 4, spring);
+            const tiltX = lerp(42, idx === 0 ? -4 : -7, spring);
+            const scale = lerp(0.88, 1, spring);
+            const rotZ = POP_CARD_TILTS[idx] || 0;
+            card.style.transform =
+                `translateZ(${popZ.toFixed(2)}px) rotateX(${tiltX.toFixed(2)}deg) ` +
+                `rotateZ(${rotZ}deg) scale(${scale.toFixed(3)})`;
+            card.style.opacity = clamp01(0.45 + cardP * 0.85).toFixed(3);
+        });
+
+        // Soft feathered studio curtains glide seamlessly outward (±124% clears the 110px feather!)
+        const shiftPct = (curtainP * 124).toFixed(2);
+        const trimOp = clamp01(seg(t, 0.80, 0.87) * (1 - seg(t, 0.96, 1.0))).toFixed(3);
+        if (curtainLeft) curtainLeft.style.transform = `translate3d(-${shiftPct}%, 0, 0)`;
+        if (curtainRight) curtainRight.style.transform = `translate3d(${shiftPct}%, 0, 0)`;
+        if (curtainTrimLeft) curtainTrimLeft.style.opacity = trimOp;
+        if (curtainTrimRight) curtainTrimRight.style.opacity = trimOp;
+
+        // Stage smoothly fades right as the 3D book docks softly onto the live hero flipbook
+        if (b3dStage) {
+            const stageFade = easeInOutCubic(seg(t, 0.84, 0.96));
+            b3dStage.style.opacity = (1 - stageFade).toFixed(3);
+        }
+        if (introControls) {
+            const hudFade = easeInOutCubic(seg(t, 0.78, 0.89));
+            introControls.style.opacity = (1 - hudFade).toFixed(3);
+            introControls.style.transform = `translate3d(0, ${(hudFade * 16).toFixed(1)}px, 0)`;
+        }
+        if (introOverlay) {
+            introOverlay.style.opacity = '1';
+        }
+
+        setIntroState(t >= 0.80 ? 'zooming' : 'playing');
+        setLoadProgress(t);
+        updateCaption(t);
     }
 
     function updateFpsUI(val, minVal) {
@@ -127,12 +461,30 @@
         }
     }
 
+    function resetIntroChrome() {
+        if (introOverlay) introOverlay.style.opacity = '';
+        if (b3dStage) b3dStage.style.opacity = '';
+        if (curtainLeft) curtainLeft.style.transform = '';
+        if (curtainRight) curtainRight.style.transform = '';
+        if (curtainTrimLeft) curtainTrimLeft.style.opacity = '';
+        if (curtainTrimRight) curtainTrimRight.style.opacity = '';
+        if (introControls) {
+            introControls.style.opacity = '';
+            introControls.style.transform = '';
+        }
+    }
+
     function finishIntro() {
         stopIntroTimers();
         introActive = false;
-        introPaused = false;
+        introUserPaused = false;
+        introTabPaused = false;
+        introScrubbing = false;
+        introElapsed = INTRO_TOTAL_MS;
+        resetIntroChrome();
         setLoadProgress(1);
         setIntroState('ready');
+        updatePlayButtonUI();
         try {
             localStorage.setItem(STORAGE_KEY, '1');
         } catch (e) {
@@ -141,25 +493,20 @@
     }
 
     function tickIntro(now) {
-        if (!introActive || introPaused) return;
+        if (!introActive) return;
         sampleFps(now);
-        if (!introLastNow) introLastNow = now;
-        introElapsed += Math.min(50, Math.max(0, now - introLastNow));
-        introLastNow = now;
+        if (!introUserPaused && !introTabPaused && !introScrubbing) {
+            if (!introLastNow) introLastNow = now;
+            introElapsed += Math.min(50, Math.max(0, now - introLastNow));
+            introLastNow = now;
+        } else {
+            introLastNow = now;
+        }
 
-        setLoadProgress(Math.min(1, introElapsed / ZOOM_START_MS));
+        const t = clamp01(introElapsed / INTRO_TOTAL_MS);
+        renderIntroFrame(t);
 
-        const nextState =
-            introElapsed >= ZOOM_START_MS
-                ? 'zooming'
-                : introElapsed >= SHOT3_START_MS
-                ? 'shot3'
-                : introElapsed >= SHOT2_START_MS
-                ? 'shot2'
-                : 'shot1';
-        setIntroState(nextState);
-
-        if (introElapsed >= INTRO_TOTAL_MS) {
+        if (t >= 1 && !introScrubbing && !introUserPaused) {
             finishIntro();
             return;
         }
@@ -168,14 +515,23 @@
 
     function beginOpenAnimation() {
         stopIntroTimers();
+        resetIntroChrome();
+        measureBook();
         introActive = true;
-        introPaused = Boolean(document.hidden);
+        introUserPaused = false;
+        introTabPaused = Boolean(document.hidden);
+        introScrubbing = false;
         introElapsed = 0;
         introLastNow = 0;
+        ptrTargetX = 0;
+        ptrTargetY = 0;
+        ptrCurrX = 0;
+        ptrCurrY = 0;
+        if (introOverlay) introOverlay.style.opacity = '1';
         resetFps();
-        setIntroState('shot1');
-        setLoadProgress(0.05);
-        if (!introPaused) introRaf = window.requestAnimationFrame(tickIntro);
+        updatePlayButtonUI();
+        renderIntroFrame(0);
+        if (!introTabPaused) introRaf = window.requestAnimationFrame(tickIntro);
     }
 
     function startIntro() {
@@ -183,35 +539,36 @@
             finishIntro();
             return;
         }
+        measureBook();
         introActive = true;
         setIntroState('loading');
-        setLoadProgress(0.04);
+        renderIntroFrame(0);
 
         let loaded = 0;
         let started = false;
         const done = () => {
             if (started) return;
             loaded += 1;
-            if (loaded >= SHOT_IMAGES.length) {
+            if (loaded >= INTRO_IMAGES.length) {
                 started = true;
                 if (introActive) beginOpenAnimation();
             }
         };
 
-        SHOT_IMAGES.forEach((src) => {
+        INTRO_IMAGES.forEach((src) => {
             const img = new Image();
             img.onload = done;
             img.onerror = done;
             img.src = src;
         });
 
-        // Fallback so slow networks still enter cleanly
+        // Fallback so slow connections still begin smoothly
         loadTimer = window.setTimeout(() => {
             if (!started && introActive) {
                 started = true;
                 beginOpenAnimation();
             }
-        }, 1600);
+        }, 1200);
     }
 
     function replayOpening() {
@@ -221,6 +578,96 @@
         beginOpenAnimation();
     }
 
+    function toggleIntroPlayback() {
+        if (!introActive) return;
+        if (introElapsed >= INTRO_TOTAL_MS - 16) {
+            introElapsed = 0;
+        }
+        introUserPaused = !introUserPaused;
+        introLastNow = 0;
+        updatePlayButtonUI();
+        if (!introRaf && !introTabPaused) {
+            introRaf = window.requestAnimationFrame(tickIntro);
+        }
+    }
+
+    function scrubToClientX(clientX) {
+        if (!scrubEl) return;
+        const rect = scrubEl.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const ratio = clamp01((clientX - rect.left) / rect.width);
+        introElapsed = ratio * INTRO_TOTAL_MS;
+        renderIntroFrame(ratio);
+    }
+
+    if (scrubEl) {
+        scrubEl.addEventListener('pointerdown', (e) => {
+            if (!introActive) return;
+            introScrubbing = true;
+            scrubEl.setPointerCapture?.(e.pointerId);
+            updatePlayButtonUI();
+            scrubToClientX(e.clientX);
+        });
+        scrubEl.addEventListener('pointermove', (e) => {
+            if (!introScrubbing) return;
+            scrubToClientX(e.clientX);
+        });
+        const endScrub = () => {
+            if (!introScrubbing) return;
+            introScrubbing = false;
+            introLastNow = 0;
+            updatePlayButtonUI();
+            if (introElapsed >= INTRO_TOTAL_MS * 0.995) {
+                finishIntro();
+            }
+        };
+        scrubEl.addEventListener('pointerup', endScrub);
+        scrubEl.addEventListener('pointercancel', endScrub);
+        scrubEl.addEventListener('keydown', (e) => {
+            if (!introActive) return;
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                e.preventDefault();
+                introUserPaused = true;
+                const delta = e.key === 'ArrowRight' ? 0.04 : -0.04;
+                introElapsed = clamp01(introElapsed / INTRO_TOTAL_MS + delta) * INTRO_TOTAL_MS;
+                updatePlayButtonUI();
+                renderIntroFrame(introElapsed / INTRO_TOTAL_MS);
+            }
+        });
+    }
+
+    // Subtle live 3D camera parallax during the opening sequence
+    b3dStage?.addEventListener('pointermove', (e) => {
+        if (!introActive || e.pointerType === 'touch') return;
+        ptrTargetX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+        ptrTargetY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+    });
+    b3dStage?.addEventListener('pointerleave', () => {
+        ptrTargetX = 0;
+        ptrTargetY = 0;
+    });
+
+    window.addEventListener('resize', () => {
+        if (introActive) measureBook();
+    }, { passive: true });
+
+    window.addEventListener('keydown', (e) => {
+        if (!introActive) return;
+        if (e.code === 'Space' && e.target === document.body) {
+            e.preventDefault();
+            toggleIntroPlayback();
+        }
+    });
+
+    // Block accidental wheel/touch scrolling behind the fixed intro overlay
+    introOverlay?.addEventListener('wheel', (e) => {
+        if (introActive) e.preventDefault();
+    }, { passive: false });
+    introOverlay?.addEventListener('touchmove', (e) => {
+        if (introActive && !introScrubbing) e.preventDefault();
+    }, { passive: false });
+
+    playToggleBtn?.addEventListener('click', toggleIntroPlayback);
     skipBtn?.addEventListener('click', finishIntro);
     replayIntroBtn?.addEventListener('click', replayOpening);
     fpsReplayBtn?.addEventListener('click', replayOpening);
@@ -228,13 +675,13 @@
     document.addEventListener('visibilitychange', () => {
         if (!introActive) return;
         if (document.hidden) {
-            introPaused = true;
+            introTabPaused = true;
             if (introRaf) {
                 window.cancelAnimationFrame(introRaf);
                 introRaf = 0;
             }
         } else {
-            introPaused = false;
+            introTabPaused = false;
             introLastNow = 0;
             fpsLastTs = 0;
             introRaf = window.requestAnimationFrame(tickIntro);

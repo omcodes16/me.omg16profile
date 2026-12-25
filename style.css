@@ -86,8 +86,9 @@ a {
 }
 
 /* ==========================================================================
-   Intro Sequence — Cinematic 3-Shot Real Library Opening
-   States: loading -> shot1 -> shot2 -> shot3 -> zooming -> ready
+   Intro Sequence — Complete Continuous 3D Hardcover Book Opening
+   Single unbroken 3D timeline (zero cut shots):
+   loading -> playing -> zooming -> ready
    ========================================================================== */
 
 .spine-band {
@@ -108,17 +109,79 @@ a {
 }
 
 .intro-overlay {
+    --bw: clamp(154px, 31vw, 306px);
+    --bh: calc(var(--bw) * 1.32);
+    --bd: clamp(24px, 3.4vw, 42px);
+    --bd-half: calc(var(--bd) / 2);
+
     position: fixed;
     inset: 0;
     z-index: 300;
-    background-color: #0D0B0A;
+    background: transparent;
     overflow: hidden;
     opacity: 1;
-    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    user-select: none;
+    -webkit-user-select: none;
 }
 
-html[data-intro="zooming"] .intro-overlay {
+/* Two seamless velvet studio halves with wide soft-feathered edges (zero harsh vertical bars) */
+.intro-curtain {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 51%;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(ellipse 64% 58% at 50% 45%, rgba(255, 209, 59, 0.16) 0%, rgba(255, 253, 247, 0.04) 40%, rgba(21, 33, 138, 0) 72%),
+        linear-gradient(to bottom, rgba(10, 13, 48, 0) 56%, rgba(10, 13, 48, 0.28) 100%),
+        radial-gradient(circle at 50% 42%, #2B3FD4 0%, var(--blue) 52%, var(--blue-deep) 100%);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    will-change: transform;
+}
+
+.curtain-left {
+    left: 0;
+    background-position: left center;
+}
+
+.curtain-right {
+    right: 0;
+    background-position: right center;
+}
+
+/* Soft feathered trailing veil + whisper-thin golden highlight fading out seamlessly */
+.curtain-trim {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 110px;
+    pointer-events: none;
     opacity: 0;
+    will-change: opacity;
+}
+
+.curtain-left .curtain-trim {
+    left: 100%;
+    background: linear-gradient(
+        to right,
+        var(--blue) 0%,
+        rgba(255, 209, 59, 0.26) 8%,
+        rgba(25, 38, 168, 0.48) 30%,
+        rgba(21, 33, 138, 0) 100%
+    );
+}
+
+.curtain-right .curtain-trim {
+    right: 100%;
+    background: linear-gradient(
+        to left,
+        var(--blue) 0%,
+        rgba(255, 209, 59, 0.26) 8%,
+        rgba(25, 38, 168, 0.48) 30%,
+        rgba(21, 33, 138, 0) 100%
+    );
 }
 
 html[data-intro="ready"] .intro-overlay {
@@ -127,177 +190,1209 @@ html[data-intro="ready"] .intro-overlay {
     visibility: hidden;
 }
 
+html[data-intro="loading"],
+html[data-intro="playing"],
+html[data-intro="zooming"],
 html[data-intro="loading"] body,
-html[data-intro="shot1"] body,
-html[data-intro="shot2"] body,
-html[data-intro="shot3"] body,
+html[data-intro="playing"] body,
 html[data-intro="zooming"] body {
     overflow: hidden;
+    overscroll-behavior: none;
 }
 
-.cinema-stage {
+.b3d-stage {
+    position: relative;
+    z-index: 2;
+    isolation: isolate;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1850px;
+    perspective-origin: 50% 46%;
+    overflow: hidden;
+    padding: 20px 16px 88px;
+    will-change: opacity;
+}
+
+.b3d-ambient-glow,
+.b3d-desk-plane {
+    display: none;
+}
+
+/* Camera wrapper driven continuously by JS rAF */
+.b3d-camera {
+    position: relative;
+    width: var(--bw);
+    height: var(--bh);
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+/* Dynamic soft floor shadow that tracks book height and double-page spread width */
+.b3d-floor-shadow {
+    position: absolute;
+    left: 0;
+    top: calc(var(--bh) + 18px);
+    width: var(--bw);
+    height: 54px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(10, 12, 36, 0.56) 0%, rgba(10, 12, 36, 0.24) 48%, rgba(10, 12, 36, 0) 76%);
+    transform-origin: left center;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+/* Volumetric 3D Book Assembly */
+.b3d-book {
     position: relative;
     width: 100%;
     height: 100%;
-    overflow: hidden;
+    transform-style: preserve-3d;
+    will-change: transform;
 }
 
-.cinema-shot {
+/* --------------------------------------------------------------------------
+   Back Hardcover Board (stationary base)
+   -------------------------------------------------------------------------- */
+.b3d-back {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0;
-    transform: scale(1);
-    will-change: transform, opacity;
-    transition: opacity 0.72s ease;
-    pointer-events: none;
+    transform-style: preserve-3d;
+    transform: translateZ(calc(-1 * var(--bd-half)));
 }
 
-.shot-1 {
-    object-position: 50% 52%;
-    transform-origin: 50% 50%;
-}
-
-.shot-2 {
-    object-position: 36% 40%;
-    transform-origin: 30% 38%;
-}
-
-.shot-3 {
-    object-position: 50% 56%;
-    transform-origin: 50% 58%;
-}
-
-html[data-intro="loading"] .shot-1,
-html[data-intro="shot1"] .shot-1 {
-    opacity: 1;
-    transform: scale(1.09);
-    transition: opacity 0.5s ease, transform 2.1s cubic-bezier(0.22, 0.6, 0.36, 1);
-}
-
-html[data-intro="shot2"] .shot-2 {
-    opacity: 1;
-    transform: scale(1.13);
-    transition: opacity 0.65s ease, transform 2s cubic-bezier(0.22, 0.6, 0.36, 1);
-}
-
-html[data-intro="shot3"] .shot-3 {
-    opacity: 1;
-    transform: scale(1.18);
-    transition: opacity 0.65s ease, transform 2s cubic-bezier(0.22, 0.6, 0.36, 1);
-}
-
-html[data-intro="zooming"] .shot-3 {
-    opacity: 1;
-    transform: scale(1.52);
-    transition: opacity 0.6s ease, transform 0.75s cubic-bezier(0.32, 0, 0.67, 0);
-}
-
-/* Soft film vignette for contrast around HUD and open book edges */
-.cinema-vignette {
+.b3d-back-outer,
+.b3d-back-inner {
     position: absolute;
     inset: 0;
-    background:
-        radial-gradient(ellipse at center, rgba(18, 12, 8, 0) 42%, rgba(12, 8, 6, 0.62) 100%),
-        linear-gradient(to top, rgba(12, 8, 6, 0.7) 0%, rgba(12, 8, 6, 0) 28%);
-    pointer-events: none;
+    border-radius: 4px 12px 12px 4px;
+    border: 3px solid var(--black);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
 }
 
-/* Ink title printed subtly over the open warm cream pages on Shot 3 */
-.cinema-page-title {
-    position: absolute;
-    left: 50%;
-    top: 52%;
-    transform: translate3d(-50%, -42%, 0) scale(0.94);
-    text-align: center;
-    color: #1B1815;
-    opacity: 0;
-    pointer-events: none;
+.b3d-back-outer {
+    transform: rotateY(180deg);
+    background: linear-gradient(145deg, #162394 0%, #0E1766 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    transition: opacity 0.55s ease 0.28s, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.28s;
+    justify-content: center;
+    gap: 10px;
+    color: var(--yellow);
+    box-shadow: inset 0 0 0 12px rgba(255, 209, 59, 0.14);
 }
 
-html[data-intro="shot3"] .cinema-page-title {
-    opacity: 1;
-    transform: translate3d(-50%, -50%, 0) scale(1);
+.b3d-back-seal {
+    font-size: clamp(1.3rem, 3vw, 2rem);
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    padding: 8px 16px;
+    border: 2px solid var(--yellow);
+    border-radius: 6px;
 }
 
-html[data-intro="zooming"] .cinema-page-title {
+.b3d-back-meta {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: rgba(255, 253, 247, 0.72);
+}
+
+.b3d-back-inner {
+    background: linear-gradient(90deg, #EDE3CE 0%, #FAF3E3 14%, #FFFDF7 100%);
+    padding: 14px;
+    display: flex;
+    align-items: stretch;
+}
+
+.b3d-endpaper-frame {
+    flex: 1;
+    border: 2px dashed rgba(31, 47, 184, 0.28);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 10px;
+    color: #5A534A;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+   Volumetric Page-Block Thickness Walls
+   -------------------------------------------------------------------------- */
+.b3d-block-right {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    pointer-events: none;
+}
+
+.b3d-edge-face {
+    position: absolute;
+    background-color: #EFE6D2;
+    backface-visibility: visible;
+}
+
+/* Ruled horizontal paper lines for realistic stacked sheets (recessed cleanly inside cover overhang) */
+.b3d-edge-fore {
+    top: 6px;
+    left: calc(var(--bw) - 7px);
+    width: calc(var(--bd) - 4px);
+    height: calc(var(--bh) - 12px);
+    transform-origin: left center;
+    transform: translateZ(calc(var(--bd-half) - 2px)) rotateY(90deg);
+    background-image: repeating-linear-gradient(
+        to right,
+        #FAF3E3 0px,
+        #FAF3E3 2px,
+        #D3C6AE 2px,
+        #D3C6AE 3px
+    );
+    border-top: 1px solid #B7A98F;
+    border-bottom: 1px solid #B7A98F;
+    box-shadow: inset 0 12px 16px rgba(18, 18, 24, 0.08), inset 0 -12px 16px rgba(18, 18, 24, 0.1);
+}
+
+.b3d-edge-top {
+    top: 6px;
+    left: 4px;
+    width: calc(var(--bw) - 11px);
+    height: calc(var(--bd) - 4px);
+    transform-origin: center top;
+    transform: translateZ(calc(var(--bd-half) - 2px)) rotateX(-90deg);
+    background-image: repeating-linear-gradient(
+        to bottom,
+        #FFFDF7 0px,
+        #FFFDF7 2px,
+        #D6C9B2 2px,
+        #D6C9B2 3px
+    );
+    border-right: 1px solid #B7A98F;
+}
+
+.b3d-edge-bottom {
+    top: calc(var(--bh) - 6px);
+    left: 4px;
+    width: calc(var(--bw) - 11px);
+    height: calc(var(--bd) - 4px);
+    transform-origin: center top;
+    transform: translateZ(calc(-1 * var(--bd-half) + 2px)) rotateX(90deg);
+    background-image: repeating-linear-gradient(
+        to bottom,
+        #E9DEC8 0px,
+        #E9DEC8 2px,
+        #C7B9A0 2px,
+        #C7B9A0 3px
+    );
+    border-right: 1px solid #B7A98F;
+}
+
+.b3d-block-left {
+    position: absolute;
+    left: calc(-1 * var(--bw) + 8px);
+    top: 6px;
+    width: 10px;
+    height: calc(var(--bh) - 12px);
+    transform-style: preserve-3d;
+    transform: translateZ(calc(-1 * var(--bd-half) + 3px));
     opacity: 0;
-    transform: translate3d(-50%, -50%, 0) scale(1.24);
-    transition-delay: 0s;
+    pointer-events: none;
 }
 
-.cinema-vol {
-    font-size: 0.82rem;
+.b3d-left-edge {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 2px 0 0 2px;
+    background-image: repeating-linear-gradient(
+        to right,
+        #CFC2AA 0px,
+        #CFC2AA 2px,
+        #F7EFE0 2px,
+        #F7EFE0 3px
+    );
+    border-left: 1px solid #A89A82;
+}
+
+/* --------------------------------------------------------------------------
+   Volumetric Cloth Spine Wall (connects front & back hardcover boards)
+   -------------------------------------------------------------------------- */
+.b3d-spine {
+    position: absolute;
+    top: 0;
+    left: calc(-1 * var(--bd-half));
+    width: var(--bd);
+    height: var(--bh);
+    transform-origin: center center;
+    transform: rotateY(-90deg);
+    background: linear-gradient(to right, #0D0E14 0%, #242636 48%, #0E1017 100%);
+    border-top: 3px solid var(--black);
+    border-bottom: 3px solid var(--black);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 0;
+    backface-visibility: visible;
+    will-change: transform;
+}
+
+.b3d-spine-title {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    color: var(--yellow);
+    font-size: clamp(0.5rem, 0.9vw, 0.68rem);
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Hanging Orange Bookmark Ribbon (anchored inside the spine gutter)
+   -------------------------------------------------------------------------- */
+.b3d-ribbon {
+    position: absolute;
+    top: 2px;
+    left: -6px;
+    width: 12px;
+    height: calc(var(--bh) + 26px);
+    transform-origin: center top;
+    transform: translateZ(calc(-1 * var(--bd-half) + 9px));
+    pointer-events: none;
+    will-change: transform;
+}
+
+.b3d-ribbon-tail {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to right, #E24422 0%, var(--orange) 50%, #D93E1E 100%);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 89%, 0 100%);
+    filter: drop-shadow(0 4px 4px rgba(18, 18, 24, 0.26));
+}
+
+/* --------------------------------------------------------------------------
+   Final Inside Right Pop-Up Spread Page
+   -------------------------------------------------------------------------- */
+.b3d-inside-right {
+    position: absolute;
+    top: 6px;
+    left: 2px;
+    width: calc(var(--bw) - 9px);
+    height: calc(var(--bh) - 12px);
+    background:
+        radial-gradient(rgba(31, 47, 184, 0.08) 1px, transparent 1px) 0 0 / 12px 12px,
+        linear-gradient(90deg, #EFE5CF 0%, #FAF4E6 10%, var(--white) 32%);
+    border: 2px solid #2A2520;
+    border-radius: 2px 9px 9px 2px;
+    padding: clamp(11px, 1.8vw, 18px) clamp(10px, 1.7vw, 16px);
+    display: flex;
+    flex-direction: column;
+    color: var(--black);
+    transform-style: preserve-3d;
+    transform: translateZ(calc(-1 * var(--bd-half) + 4px));
+    overflow: visible;
+}
+
+.b3d-spread-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: clamp(0.46rem, 0.8vw, 0.62rem);
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: #6B6257;
+    padding-bottom: 5px;
+    border-bottom: 1.5px solid rgba(18, 18, 24, 0.12);
+    margin-bottom: clamp(7px, 1.2vw, 12px);
+    text-transform: uppercase;
+}
+
+.b3d-kicker {
+    font-size: clamp(0.46rem, 0.82vw, 0.62rem);
     font-weight: 800;
     letter-spacing: 0.14em;
     color: var(--blue);
     text-transform: uppercase;
 }
 
-.cinema-page-title strong {
-    font-size: clamp(1.45rem, 3.2vw, 2.25rem);
-    font-weight: 800;
-    line-height: 1.05;
-    letter-spacing: -0.025em;
-}
-
-.cinema-sub {
-    font-size: clamp(0.84rem, 1.5vw, 1rem);
-    font-weight: 700;
-    color: #4A433C;
-}
-
-/* Minimal bottom cinema caption + golden progress line */
-.cinema-hud {
-    position: fixed;
-    left: 28px;
-    bottom: 28px;
-    z-index: 310;
+.b3d-feature-hero {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 10px 16px;
-    background-color: rgba(18, 18, 24, 0.82);
-    color: var(--white);
-    border: 2px solid rgba(255, 253, 247, 0.32);
-    border-radius: 999px;
-    backdrop-filter: blur(8px);
+    gap: clamp(8px, 1.3vw, 12px);
+    margin-bottom: clamp(8px, 1.4vw, 13px);
+    transform-style: preserve-3d;
 }
 
-.cinema-caption {
-    font-size: 0.94rem;
+.b3d-polaroid {
+    position: relative;
+    width: clamp(54px, 9.6vw, 88px);
+    flex-shrink: 0;
+    background-color: var(--white);
+    border: 2px solid var(--black);
+    border-radius: 5px;
+    padding: 4px 4px clamp(9px, 1.4vw, 14px);
+    box-shadow: 3px 3px 0 var(--black);
+    text-align: center;
+    transform-origin: center center;
+    will-change: transform, opacity;
+}
+
+.b3d-tape {
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    width: 28px;
+    height: 10px;
+    background-color: rgba(255, 209, 59, 0.88);
+    border: 1.5px solid rgba(18, 18, 24, 0.55);
+    transform: translateX(-50%) rotate(-4deg);
+    border-radius: 2px;
+    z-index: 2;
+}
+
+.b3d-polaroid-img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 3px;
+    overflow: hidden;
+    border: 1.5px solid var(--black);
+    background-color: #E7E1D3;
+}
+
+.b3d-polaroid-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+}
+
+.b3d-polaroid-cap {
+    display: block;
+    margin-top: 3px;
+    font-family: var(--font-hand);
+    font-size: clamp(0.6rem, 1.05vw, 0.82rem);
     font-weight: 700;
-    letter-spacing: 0.01em;
+    line-height: 1;
+    color: var(--black);
+}
+
+.b3d-feature-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.b3d-feature-hand {
+    font-family: var(--font-hand);
+    font-size: clamp(0.82rem, 1.4vw, 1.15rem);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--orange);
+}
+
+.b3d-welcome-title {
+    font-size: clamp(0.95rem, 2.05vw, 1.52rem);
+    font-weight: 800;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    color: var(--black);
+}
+
+.b3d-welcome-sub {
+    margin: 2px 0 0;
+    font-size: clamp(0.48rem, 0.88vw, 0.68rem);
+    font-weight: 600;
+    line-height: 1.3;
+    color: #4A423A;
+}
+
+.b3d-pop-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: clamp(5px, 0.9vw, 8px);
+    transform-style: preserve-3d;
+}
+
+.b3d-tile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: clamp(5px, 0.85vw, 8px) clamp(8px, 1.3vw, 12px);
+    border: 2px solid var(--black);
+    border-radius: 7px;
+    box-shadow: 3px 3px 0 var(--black);
+    transform-origin: center bottom;
+    will-change: transform, opacity;
+}
+
+.b3d-tile strong {
+    font-size: clamp(0.58rem, 1.02vw, 0.82rem);
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.b3d-tile span {
+    font-size: clamp(0.44rem, 0.76vw, 0.6rem);
+    font-weight: 700;
+    opacity: 0.86;
     white-space: nowrap;
 }
 
-.cinema-progress {
-    width: 96px;
-    height: 5px;
-    background-color: rgba(255, 253, 247, 0.22);
+.b3d-tile-yellow { background-color: var(--yellow); color: var(--black); }
+.b3d-tile-green { background-color: var(--green); color: var(--black); }
+.b3d-tile-orange { background-color: var(--orange); color: var(--white); }
+
+.b3d-spread-foot {
+    margin-top: auto;
+    padding-top: 6px;
+    border-top: 1.5px dashed rgba(18, 18, 24, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.b3d-foot-stat {
+    font-size: clamp(0.46rem, 0.76vw, 0.6rem);
+    font-weight: 800;
+    color: #5C544B;
+    letter-spacing: 0.03em;
+}
+
+.b3d-hand-cta {
+    font-family: var(--font-hand);
+    font-size: clamp(0.84rem, 1.5vw, 1.2rem);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--blue);
+}
+
+.b3d-gutter-shadow {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 26px;
+    pointer-events: none;
+}
+
+.b3d-gutter-left {
+    left: 0;
+    background: linear-gradient(to right, rgba(18, 18, 24, 0.22) 0%, rgba(18, 18, 24, 0) 100%);
+}
+
+/* --------------------------------------------------------------------------
+   4 Double-Sided 3D Flipping Leaves
+   -------------------------------------------------------------------------- */
+.b3d-leaf {
+    position: absolute;
+    top: 6px;
+    left: 2px;
+    width: calc(var(--bw) - 9px);
+    height: calc(var(--bh) - 12px);
+    transform-origin: left center;
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+.b3d-leaf-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border: 2px solid #2A2520;
+    padding: clamp(10px, 1.8vw, 18px) clamp(10px, 1.8vw, 16px);
+    display: flex;
+    flex-direction: column;
+    color: var(--black);
+    overflow: hidden;
+}
+
+.b3d-leaf-front {
+    border-radius: 2px 9px 9px 2px;
+    background: linear-gradient(90deg, #EFE5CF 0%, #FAF4E6 9%, var(--white) 28%);
+}
+
+.b3d-leaf-back {
+    transform: rotateY(180deg);
+    border-radius: 9px 2px 2px 9px;
+    background: linear-gradient(270deg, #EDE3CC 0%, #FAF4E6 9%, var(--white) 28%);
+}
+
+.b3d-leaf-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: clamp(0.46rem, 0.8vw, 0.62rem);
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: #6B6257;
+    padding-bottom: 5px;
+    border-bottom: 1.5px solid rgba(18, 18, 24, 0.12);
+    margin-bottom: clamp(6px, 1.1vw, 10px);
+}
+
+.b3d-leaf-photo {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border: 2px solid var(--black);
+    border-radius: 6px;
+    overflow: hidden;
+    background-color: #E7E1D3;
+    margin-bottom: clamp(6px, 1.2vw, 11px);
+    flex-shrink: 0;
+}
+
+.b3d-leaf-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.b3d-leaf-art {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border: 2px solid var(--black);
+    border-radius: 6px;
+    margin-bottom: clamp(6px, 1.2vw, 11px);
+    padding: clamp(6px, 1.2vw, 12px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.art-rentz {
+    background: linear-gradient(135deg, var(--yellow) 0%, #FFE27A 100%);
+    color: var(--black);
+}
+
+.art-eco {
+    background: linear-gradient(135deg, var(--green) 0%, #24D49D 100%);
+    color: var(--black);
+}
+
+.art-kicker {
+    font-size: clamp(0.4rem, 0.72vw, 0.56rem);
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    opacity: 0.85;
+}
+
+.b3d-leaf-art strong {
+    font-size: clamp(0.86rem, 1.8vw, 1.38rem);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1;
+}
+
+.art-bar {
+    width: 42%;
+    height: 3px;
+    background-color: var(--black);
+    border-radius: 2px;
+    margin-top: 2px;
+}
+
+.b3d-leaf-title {
+    font-size: clamp(0.78rem, 1.65vw, 1.2rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: clamp(4px, 0.7vw, 7px);
+}
+
+.b3d-leaf-badge {
+    align-self: flex-start;
+    padding: 2px clamp(5px, 0.9vw, 8px);
+    border: 1.5px solid var(--black);
+    border-radius: 4px;
+    font-size: clamp(0.44rem, 0.75vw, 0.6rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: clamp(4px, 0.8vw, 8px);
+}
+
+.badge-yellow { background-color: var(--yellow); color: var(--black); }
+.badge-green { background-color: var(--green); color: var(--black); }
+.badge-orange { background-color: var(--orange); color: var(--white); }
+
+.b3d-leaf-desc {
+    margin: 0;
+    font-size: clamp(0.5rem, 0.9vw, 0.72rem);
+    font-weight: 600;
+    line-height: 1.35;
+    color: #463F37;
+}
+
+/* Title leaf (Leaf 0 Front) */
+.b3d-title-leaf {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: clamp(5px, 1vw, 9px);
+}
+
+.b3d-title-rule {
+    width: 44%;
+    height: 2px;
+    background-color: var(--black);
+    opacity: 0.75;
+}
+
+.b3d-title-name {
+    font-size: clamp(1.1rem, 2.5vw, 1.95rem);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    color: var(--black);
+}
+
+.b3d-title-roles {
+    margin: 0;
+    font-size: clamp(0.5rem, 0.92vw, 0.72rem);
+    font-weight: 700;
+    color: #4D453D;
+}
+
+.b3d-title-pill {
+    padding: 3px clamp(7px, 1.2vw, 12px);
+    background-color: var(--yellow);
+    border: 2px solid var(--black);
+    border-radius: 999px;
+    font-size: clamp(0.46rem, 0.8vw, 0.64rem);
+    font-weight: 800;
+}
+
+.b3d-title-hint {
+    font-family: var(--font-hand);
+    font-size: clamp(0.84rem, 1.5vw, 1.2rem);
+    font-weight: 700;
+    color: var(--orange);
+    margin-top: 2px;
+}
+
+/* Profile leaf (Leaf 0 Back) */
+.b3d-about-leaf {
+    gap: clamp(4px, 0.9vw, 8px);
+}
+
+.b3d-about-hand {
+    font-family: var(--font-hand);
+    font-size: clamp(0.95rem, 1.75vw, 1.4rem);
+    font-weight: 700;
+    color: var(--orange);
+    line-height: 1;
+}
+
+.b3d-about-big {
+    font-size: clamp(0.82rem, 1.65vw, 1.28rem);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+}
+
+.b3d-about-facts {
+    list-style: none;
+    margin: auto 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(3px, 0.6vw, 6px);
+}
+
+.b3d-about-facts li {
+    padding: clamp(3px, 0.6vw, 5px) clamp(6px, 0.9vw, 9px);
+    background-color: #FAF3E3;
+    border: 1.5px solid var(--black);
+    border-radius: 5px;
+    font-size: clamp(0.48rem, 0.84vw, 0.68rem);
+    font-weight: 700;
+}
+
+/* Index leaf (Leaf 3 Back — LEFT page of final spread) */
+.b3d-index-leaf {
+    background:
+        radial-gradient(rgba(31, 47, 184, 0.07) 1px, transparent 1px) 0 0 / 12px 12px,
+        linear-gradient(270deg, #EDE3CC 0%, #FAF4E6 9%, var(--white) 28%);
+}
+
+.b3d-corner-tape {
+    position: absolute;
+    top: -4px;
+    left: 14px;
+    width: 34px;
+    height: 11px;
+    background-color: rgba(255, 86, 48, 0.85);
+    border: 1.5px solid rgba(18, 18, 24, 0.45);
+    border-radius: 2px;
+    transform: rotate(-6deg);
+    z-index: 2;
+}
+
+.b3d-index-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: clamp(6px, 1vw, 10px);
+}
+
+.b3d-index-title {
+    font-size: clamp(0.9rem, 1.9vw, 1.44rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1;
+}
+
+.b3d-index-hand {
+    font-family: var(--font-hand);
+    font-size: clamp(0.76rem, 1.25vw, 1.02rem);
+    font-weight: 700;
+    color: var(--orange);
+    white-space: nowrap;
+}
+
+.b3d-index-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(4px, 0.7vw, 7px);
+}
+
+.b3d-index-list li {
+    display: flex;
+    align-items: center;
+    gap: clamp(6px, 0.9vw, 9px);
+    padding: clamp(4px, 0.65vw, 6px) clamp(6px, 1vw, 9px);
+    background-color: rgba(255, 253, 247, 0.9);
+    border: 1.5px solid rgba(18, 18, 24, 0.16);
+    border-radius: 6px;
+    font-size: clamp(0.5rem, 0.9vw, 0.74rem);
+}
+
+.ix-dot {
+    width: clamp(7px, 1.05vw, 10px);
+    height: clamp(7px, 1.05vw, 10px);
+    border-radius: 3px;
+    border: 1.5px solid var(--black);
+    flex-shrink: 0;
+}
+
+.ix-yellow { background-color: var(--yellow); }
+.ix-orange { background-color: var(--orange); }
+.ix-green { background-color: var(--green); }
+.ix-blue { background-color: var(--blue); }
+.ix-ink { background-color: var(--black); }
+
+.ix-pg {
+    margin-left: auto;
+    font-weight: 800;
+    font-size: clamp(0.46rem, 0.76vw, 0.62rem);
+    color: #70665B;
+    font-variant-numeric: tabular-nums;
+}
+
+.b3d-index-foot {
+    margin-top: auto;
+    padding-top: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.b3d-index-stamp {
+    padding: clamp(4px, 0.7vw, 7px) clamp(8px, 1.3vw, 12px);
+    border: 2px solid var(--blue);
+    border-radius: 6px;
+    transform: rotate(-4deg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.05;
+    color: var(--blue);
+    background-color: rgba(31, 47, 184, 0.05);
+}
+
+.b3d-index-stamp strong {
+    font-size: clamp(0.72rem, 1.2vw, 0.96rem);
+    letter-spacing: 0.14em;
+}
+
+.b3d-index-stamp span {
+    font-size: clamp(0.4rem, 0.66vw, 0.54rem);
+    font-weight: 800;
+    letter-spacing: 0.12em;
+}
+
+.b3d-index-meta {
+    text-align: right;
+    font-size: clamp(0.44rem, 0.74vw, 0.6rem);
+    font-weight: 700;
+    line-height: 1.25;
+    color: #5C544B;
+}
+
+/* Dynamic crease shade & specular sheen on flipping leaves */
+.b3d-leaf-shade,
+.b3d-leaf-sheen,
+.b3d-cover-inner-shade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    will-change: opacity;
+}
+
+.b3d-leaf-shade {
+    background: linear-gradient(90deg, rgba(18, 18, 24, 0.34) 0%, rgba(18, 18, 24, 0.08) 38%, rgba(18, 18, 24, 0.22) 100%);
+}
+
+.b3d-leaf-back .b3d-leaf-shade {
+    background: linear-gradient(270deg, rgba(18, 18, 24, 0.34) 0%, rgba(18, 18, 24, 0.08) 38%, rgba(18, 18, 24, 0.22) 100%);
+}
+
+.b3d-leaf-sheen {
+    background: linear-gradient(108deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.55) 50%, rgba(255, 255, 255, 0) 70%);
+}
+
+/* --------------------------------------------------------------------------
+   Hinged 3D Front Hardcover Board
+   -------------------------------------------------------------------------- */
+.b3d-front {
+    position: absolute;
+    inset: 0;
+    transform-origin: left center;
+    transform-style: preserve-3d;
+}
+
+.b3d-front-outer,
+.b3d-front-inner {
+    position: absolute;
+    inset: 0;
+    border: 3px solid var(--black);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+}
+
+.b3d-front-outer {
+    transform: translateZ(1px);
+    border-radius: 4px 12px 12px 4px;
+    background:
+        repeating-linear-gradient(
+            45deg,
+            rgba(255, 255, 255, 0.025) 0px,
+            rgba(255, 255, 255, 0.025) 2px,
+            transparent 2px,
+            transparent 6px
+        ),
+        linear-gradient(145deg, #273AE0 0%, var(--blue) 52%, #131F87 100%);
+    box-shadow: inset 0 0 0 6px rgba(255, 209, 59, 0.14);
+}
+
+/* Rigid hardcover board right edge rim visible mid-turn */
+.b3d-front-edge {
+    position: absolute;
+    top: 3px;
+    left: 100%;
+    width: 6px;
+    height: calc(100% - 6px);
+    transform-origin: left center;
+    transform: rotateY(90deg);
+    background-color: #0F175C;
+    border-top: 1px solid var(--black);
+    border-bottom: 1px solid var(--black);
+}
+
+.b3d-cover-hinge {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: clamp(16px, 2.8vw, 26px);
+    background-color: var(--black);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    padding: 20px 0;
+    border-right: 2px solid rgba(255, 253, 247, 0.14);
+    z-index: 2;
+}
+
+.b3d-cover-body {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    padding: clamp(14px, 2.6vw, 24px) clamp(12px, 2.2vw, 22px) clamp(14px, 2.6vw, 24px) clamp(26px, 4.4vw, 44px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(6px, 1.3vw, 12px);
+    text-align: center;
+}
+
+.b3d-vol-pill {
+    padding: 3px clamp(7px, 1.3vw, 11px);
+    background-color: var(--yellow);
+    color: var(--black);
+    border: 2px solid var(--black);
+    border-radius: 999px;
+    font-size: clamp(0.46rem, 0.85vw, 0.68rem);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    box-shadow: 2px 2px 0 var(--black);
+}
+
+.b3d-cover-photo {
+    width: clamp(68px, 13.5vw, 126px);
+    height: clamp(68px, 13.5vw, 126px);
+    border-radius: 50%;
+    border: 3px solid var(--yellow);
+    box-shadow: 0 0 0 3px var(--black), 5px 5px 0 var(--black);
+    overflow: hidden;
+    background-color: var(--white);
+    flex-shrink: 0;
+}
+
+.b3d-cover-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+}
+
+.b3d-cover-name {
+    color: var(--white);
+    font-size: clamp(0.95rem, 2.2vw, 1.62rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    text-shadow: 2px 2px 0 var(--black);
+}
+
+.b3d-cover-rule {
+    width: 48%;
+    height: 3px;
+    background-color: var(--orange);
+    border-radius: 2px;
+}
+
+.b3d-cover-sub {
+    color: rgba(255, 253, 247, 0.9);
+    font-size: clamp(0.5rem, 0.95vw, 0.74rem);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+/* Specular diagonal foil sweep across the hardcover (kept strictly inset:0 to avoid 3D plane tearing) */
+.b3d-cover-foil {
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(
+        112deg,
+        rgba(255, 255, 255, 0) 36%,
+        rgba(255, 232, 132, 0.34) 48%,
+        rgba(255, 255, 255, 0.56) 51%,
+        rgba(255, 255, 255, 0) 62%
+    );
+    background-size: 260% 100%;
+    background-repeat: no-repeat;
+    background-position: 0% 0%;
+    pointer-events: none;
+    z-index: 3;
+}
+
+/* Front cover inner Ex Libris endpaper */
+.b3d-front-inner {
+    transform: rotateY(180deg) translateZ(1px);
+    border-radius: 12px 4px 4px 12px;
+    background: linear-gradient(270deg, #E8DCC4 0%, #FBF4E4 14%, #FFFDF7 100%);
+    padding: clamp(12px, 2vw, 20px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.b3d-exlibris {
+    width: 100%;
+    height: 100%;
+    border: 2px solid var(--blue);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: clamp(4px, 0.9vw, 8px);
+    padding: 12px;
+    color: var(--black);
+}
+
+.b3d-ex-kicker {
+    font-size: clamp(0.46rem, 0.8vw, 0.64rem);
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    color: var(--blue);
+}
+
+.b3d-ex-mono {
+    font-size: clamp(1.35rem, 3.2vw, 2.5rem);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    color: var(--black);
+}
+
+.b3d-ex-rule {
+    width: 44%;
+    height: 2px;
+    background-color: var(--orange);
+}
+
+.b3d-ex-name {
+    font-size: clamp(0.58rem, 1.05vw, 0.82rem);
+    font-weight: 800;
+}
+
+.b3d-ex-school {
+    font-size: clamp(0.46rem, 0.78vw, 0.64rem);
+    font-weight: 600;
+    color: #5A534A;
+}
+
+.b3d-cover-inner-shade {
+    background: linear-gradient(270deg, rgba(18, 18, 24, 0.28) 0%, rgba(18, 18, 24, 0) 44%);
+}
+
+/* --------------------------------------------------------------------------
+   Bottom Intro Controls (Play/Pause, Caption, Scrubbable Bar, Skip)
+   -------------------------------------------------------------------------- */
+.intro-controls {
+    position: fixed;
+    left: 24px;
+    right: 24px;
+    bottom: 22px;
+    z-index: 320;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    pointer-events: none;
+}
+
+.intro-hud {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px 8px 9px;
+    background-color: rgba(18, 18, 24, 0.88);
+    color: var(--white);
+    border: 2.5px solid var(--white);
+    border-radius: 999px;
+    box-shadow: 4px 4px 0 rgba(18, 18, 24, 0.45);
+    backdrop-filter: blur(8px);
+    max-width: 100%;
+}
+
+.intro-icon-btn {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 2px solid var(--yellow);
+    background-color: var(--yellow);
+    color: var(--black);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.14s ease;
+}
+
+.intro-icon-btn:hover { transform: scale(1.06); }
+.intro-icon-btn:active { transform: scale(0.95); }
+
+.intro-toggle-icon {
+    font-size: 0.68rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.06em;
+}
+
+.intro-caption {
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    min-width: 118px;
+}
+
+.intro-scrub {
+    position: relative;
+    width: clamp(90px, 16vw, 170px);
+    height: 22px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    touch-action: none;
+    flex-shrink: 0;
+}
+
+.intro-scrub-track {
+    width: 100%;
+    height: 6px;
+    background-color: rgba(255, 253, 247, 0.24);
     border-radius: 999px;
     overflow: hidden;
 }
 
-.cinema-progress-fill {
+.intro-scrub-fill {
     width: 100%;
     height: 100%;
     background-color: var(--yellow);
     border-radius: 999px;
     transform-origin: left center;
     transform: scaleX(0);
-    transition: transform 0.25s ease-out;
+    will-change: transform;
 }
 
-.cinema-pct {
-    font-size: 0.86rem;
+.intro-scrub-thumb {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background-color: var(--white);
+    border: 2.5px solid var(--black);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    will-change: left;
+}
+
+.intro-pct {
+    font-size: 0.8rem;
     font-weight: 800;
     color: var(--yellow);
     font-variant-numeric: tabular-nums;
@@ -306,10 +1401,7 @@ html[data-intro="zooming"] .cinema-page-title {
 }
 
 .skip-btn {
-    position: fixed;
-    right: 28px;
-    bottom: 26px;
-    z-index: 320;
+    pointer-events: auto;
     padding: 10px 20px;
     background-color: var(--white);
     color: var(--black);
@@ -319,23 +1411,86 @@ html[data-intro="zooming"] .cinema-page-title {
     font-weight: 800;
     cursor: pointer;
     transition: transform 0.14s ease;
+    flex-shrink: 0;
 }
 
 .skip-btn:hover { transform: translate3d(-2px, -2px, 0); }
 .skip-btn:active { transform: translate3d(2px, 2px, 0); }
 
-@media (max-width: 600px) {
-    .cinema-hud {
-        left: 16px;
-        bottom: 18px;
-        right: 108px;
-        gap: 10px;
-        padding: 8px 12px;
+@media (max-width: 640px) {
+    .intro-overlay {
+        --bw: clamp(146px, 42vw, 198px);
+        --bd: 22px;
     }
-    .cinema-caption { font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; }
-    .cinema-progress { width: 48px; flex-shrink: 0; }
-    .cinema-pct { display: none; }
-    .skip-btn { right: 16px; bottom: 16px; padding: 9px 16px; font-size: 0.9rem; }
+    .b3d-stage {
+        padding: 16px 10px 84px;
+        perspective: 1300px;
+    }
+    .intro-controls {
+        left: 12px;
+        right: 12px;
+        bottom: 14px;
+        gap: 8px;
+    }
+    .intro-hud {
+        flex: 1;
+        min-width: 0;
+        gap: 8px;
+        padding: 7px 12px 7px 8px;
+    }
+    .intro-caption {
+        display: none;
+    }
+    .intro-scrub {
+        flex: 1;
+        width: auto;
+        min-width: 60px;
+    }
+    .skip-btn {
+        padding: 9px 15px;
+        font-size: 0.88rem;
+    }
+    .b3d-inside-right {
+        padding: 9px 8px;
+    }
+    .b3d-feature-hero {
+        gap: 6px;
+        margin-bottom: 6px;
+    }
+    .b3d-polaroid {
+        width: 44px;
+        padding: 3px 3px 6px;
+    }
+    .b3d-tape {
+        width: 20px;
+        height: 7px;
+        top: -4px;
+    }
+    .b3d-polaroid-cap,
+    .b3d-welcome-sub,
+    .b3d-tile span,
+    .b3d-foot-stat,
+    .b3d-index-hand,
+    .b3d-index-meta {
+        display: none;
+    }
+    .b3d-welcome-title {
+        font-size: 0.86rem;
+    }
+    .b3d-tile {
+        padding: 4px 7px;
+        justify-content: center;
+    }
+    .b3d-spread-foot {
+        justify-content: flex-end;
+    }
+    .b3d-index-list {
+        gap: 3px;
+    }
+    .b3d-index-list li {
+        padding: 3px 5px;
+        font-size: 0.48rem;
+    }
 }
 
 /* ==========================================================================
@@ -344,25 +1499,30 @@ html[data-intro="zooming"] .cinema-page-title {
 
 .fps-hud {
     position: fixed;
-    left: 24px;
-    bottom: 24px;
+    left: 16px;
+    top: 16px;
     z-index: 350;
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 10px 14px;
+    gap: 12px;
+    padding: 8px 12px;
     background-color: var(--black);
     color: var(--white);
-    border: 3px solid var(--white);
+    border: 2.5px solid var(--white);
     border-radius: var(--radius);
     box-shadow: var(--shadow-sm);
-    font-size: 1rem;
+    font-size: 0.9rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
 
 .fps-hud[hidden] { display: none; }
 .fps-hud strong { color: var(--yellow); }
+
+html[data-intro="ready"] .fps-hud {
+    top: auto;
+    bottom: 16px;
+}
 
 .fps-replay-btn {
     padding: 6px 12px;
@@ -699,27 +1859,23 @@ html[data-intro="zooming"] .cinema-page-title {
     gap: 44px;
 }
 
-/* Entrance transition once the intro overlay clears */
+/* Entrance transition as the opening curtains part */
 .hero-copy,
 .flipbook-column {
     min-width: 0;
-    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
 }
 
 html[data-intro="loading"] .hero-copy,
-html[data-intro="shot1"] .hero-copy,
-html[data-intro="shot2"] .hero-copy,
-html[data-intro="shot3"] .hero-copy {
+html[data-intro="playing"] .hero-copy {
     opacity: 0;
-    transform: translate3d(0, 16px, 0);
+    transform: translate3d(-26px, 0, 0);
 }
 
 html[data-intro="loading"] .flipbook-column,
-html[data-intro="shot1"] .flipbook-column,
-html[data-intro="shot2"] .flipbook-column,
-html[data-intro="shot3"] .flipbook-column {
+html[data-intro="playing"] .flipbook-column {
     opacity: 0;
-    transform: translate3d(0, 20px, 0);
+    transform: translate3d(0, 14px, 0) scale(0.96);
 }
 
 .hello-line {
