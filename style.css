@@ -134,9 +134,218 @@ html[data-intro="ready"] .intro-overlay {
 }
 
 html[data-intro="loading"] body,
+html[data-intro="pulling"] body,
 html[data-intro="opening"] body,
 html[data-intro="zooming"] body {
     overflow: hidden;
+}
+
+/* ---- Act 1 & 2: Cut-paper library shelf + reaching hand ---- */
+.intro-library {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 24px;
+    opacity: 1;
+    transform: scale(1);
+    transition: opacity 0.4s ease, transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-intro="opening"] .intro-library,
+html[data-intro="zooming"] .intro-library {
+    opacity: 0;
+    transform: scale(0.88) translate3d(0, 12px, 0);
+    pointer-events: none;
+}
+
+.lib-sign {
+    padding: 6px 16px;
+    background-color: var(--yellow);
+    color: var(--black);
+    border: 3px solid var(--black);
+    border-radius: 999px;
+    box-shadow: 4px 4px 0 var(--black);
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.lib-shelf-frame {
+    width: min(560px, 90vw);
+    padding: 18px 20px 10px;
+    background-color: var(--blue-deep);
+    border: 4px solid var(--white);
+    border-radius: 16px;
+    box-shadow: 0 0 0 4px var(--black), 10px 10px 0 var(--black);
+}
+
+.lib-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 10px;
+    padding-inline: 8px;
+}
+
+.lib-row-top { height: 108px; }
+.lib-row-main { height: 136px; position: relative; }
+
+.lib-plank {
+    height: 14px;
+    margin-bottom: 16px;
+    background-color: var(--orange);
+    border: 3px solid var(--black);
+    border-radius: 6px;
+    box-shadow: 0 4px 0 var(--black);
+}
+
+.lib-shelf-frame .lib-plank:last-child { margin-bottom: 0; }
+
+.lib-spine {
+    width: 44px;
+    border: 3px solid var(--black);
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--black);
+    box-shadow: inset 0 8px 0 rgba(18, 18, 24, 0.14);
+}
+
+.sp-tall { height: 98px; }
+.sp-mid { height: 84px; }
+.sp-short { height: 72px; }
+.sp-green { background-color: var(--green); }
+.sp-orange { background-color: var(--orange); color: var(--white); }
+.sp-yellow { background-color: var(--yellow); }
+.sp-white { background-color: var(--white); }
+
+.lib-hero-slot {
+    position: relative;
+    width: 62px;
+    height: 122px;
+    background-color: #0B1252;
+    border: 3px dashed rgba(255, 253, 247, 0.35);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.lib-hero-spine {
+    position: relative;
+    z-index: 2;
+    width: 58px;
+    height: 128px;
+    background-color: var(--yellow);
+    color: var(--black);
+    border: 3px solid var(--black);
+    border-radius: 8px 8px 2px 2px;
+    box-shadow: 0 0 0 2px var(--white), 5px 5px 0 var(--black);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 4px;
+    transform: translate3d(0, -4px, 0);
+    transition: transform 0.62s cubic-bezier(0.22, 1.25, 0.36, 1), opacity 0.35s ease;
+    animation: hero-spine-nudge 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes hero-spine-nudge {
+    from { transform: translate3d(0, -4px, 0); }
+    to { transform: translate3d(0, -14px, 0); }
+}
+
+.lib-hero-spine .spine-stripe {
+    width: 100%;
+    height: 7px;
+    background-color: var(--orange);
+    border-top: 2px solid var(--black);
+    border-bottom: 2px solid var(--black);
+}
+
+.lib-hero-spine strong {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+html[data-intro="pulling"] .lib-hero-spine {
+    animation: none;
+    transform: translate3d(-12px, -38px, 0) scale(1.24) rotateZ(-9deg);
+}
+
+/* Stylized flat cut-paper hand sliding in to grab OM · 01 */
+.lib-hand {
+    position: absolute;
+    z-index: 4;
+    left: 22px;
+    bottom: 18px;
+    width: 112px;
+    height: 72px;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(130px, 34px, 0) rotate(14deg);
+    transition: transform 0.56s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.25s ease;
+}
+
+.lib-hand svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+html[data-intro="pulling"] .lib-hand {
+    opacity: 1;
+    transform: translate3d(-8px, -28px, 0) rotate(-6deg);
+}
+
+.lib-status-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
+    background-color: var(--orange);
+    border: 3px solid var(--white);
+    border-radius: 999px;
+    box-shadow: var(--shadow-sm);
+    color: var(--white);
+}
+
+.lib-status-text {
+    font-size: 0.9rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.lib-status-bar .intro-ribbon-track {
+    width: 84px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+    .hide-sm { display: none; }
+    .lib-spine { width: 38px; font-size: 0.78rem; }
+    .lib-shelf-frame { padding: 14px 12px 8px; }
+    .lib-status-bar { gap: 8px; padding: 7px 12px; }
+    .lib-status-text { font-size: 0.82rem; }
+    .lib-status-bar .intro-ribbon-track { width: 58px; }
 }
 
 /* Corner ticks shown while the cover swings open */
@@ -179,6 +388,17 @@ html[data-intro="zooming"] .burst-tick {
 .intro-book-wrap {
     position: relative;
     perspective: 1700px;
+    z-index: 2;
+    opacity: 0;
+    transform: scale(0.36) translate3d(0, 30px, 0);
+    transition: opacity 0.28s ease, transform 0.56s cubic-bezier(0.22, 1.18, 0.36, 1);
+    pointer-events: none;
+}
+
+html[data-intro="opening"] .intro-book-wrap,
+html[data-intro="zooming"] .intro-book-wrap {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
 }
 
 /* Offset flat cut-paper backdrop slabs matching hero book */
@@ -207,18 +427,6 @@ html[data-intro="zooming"] .intro-slab { opacity: 0; transform: translate3d(0, 0
     transform-style: preserve-3d;
     transform: rotateY(-16deg) rotateX(8deg) translate3d(0, 0, 0);
     transition: transform 0.72s cubic-bezier(0.22, 1.12, 0.3, 1);
-    animation: intro-book-drop 0.52s cubic-bezier(0.22, 1.25, 0.36, 1) both;
-}
-
-@keyframes intro-book-drop {
-    from {
-        opacity: 0;
-        transform: rotateY(-28deg) rotateX(18deg) translate3d(0, -48px, 0) scale(0.86);
-    }
-    to {
-        opacity: 1;
-        transform: rotateY(-16deg) rotateX(8deg) translate3d(0, 0, 0) scale(1);
-    }
 }
 
 html[data-intro="opening"] .intro-book {
@@ -975,12 +1183,14 @@ html[data-intro="zooming"] .intro-ribbon {
 }
 
 html[data-intro="loading"] .hero-copy,
+html[data-intro="pulling"] .hero-copy,
 html[data-intro="opening"] .hero-copy {
     opacity: 0;
     transform: translate3d(0, 16px, 0);
 }
 
 html[data-intro="loading"] .flipbook-column,
+html[data-intro="pulling"] .flipbook-column,
 html[data-intro="opening"] .flipbook-column {
     opacity: 0;
     transform: translate3d(0, 20px, 0);

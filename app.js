@@ -13,7 +13,7 @@
     const DATA = window.PORTFOLIO_DATA;
     if (!DATA) return;
 
-    const STORAGE_KEY = 'om_popup_book_seen_v4';
+    const STORAGE_KEY = 'om_popup_book_seen_v6';
     const root = document.documentElement;
     const prefersReducedMotion =
         window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -26,10 +26,11 @@
     };
 
     /* ----------------------------------------------------------------------
-       1. Loading Book Animation (< 3 s) + ?fps=1 Counter + Tab Pause
+       1. Library intro sequence + ?fps=1 counter + tab pause
        ---------------------------------------------------------------------- */
     const progressFill = document.getElementById('intro-progress-fill');
     const progressPct = document.getElementById('intro-progress-pct');
+    const statusText = document.getElementById('lib-status-text');
     const skipBtn = document.getElementById('skip-intro');
     const replayIntroBtn = document.getElementById('replay-intro');
 
@@ -51,13 +52,23 @@
     let fpsWindow = 0;
     let fpsLowest = Infinity;
 
-    const ZOOM_START_MS = 1650;
-    const INTRO_TOTAL_MS = 2150;
+    const PULL_END_MS = 860;
+    const ZOOM_START_MS = 2620;
+    const INTRO_TOTAL_MS = 3160;
 
     function setLoadProgress(ratio) {
         const c = Math.max(0, Math.min(1, ratio));
         if (progressFill) progressFill.style.transform = `scaleX(${c.toFixed(3)})`;
         if (progressPct) progressPct.textContent = `${Math.round(c * 100)}%`;
+    }
+
+    function setIntroState(state) {
+        if (root.getAttribute('data-intro') === state) return;
+        root.setAttribute('data-intro', state);
+        if (!statusText) return;
+        if (state === 'loading') statusText.textContent = "Finding Om's book…";
+        else if (state === 'pulling') statusText.textContent = 'Pulling OM · 01…';
+        else if (state === 'opening') statusText.textContent = 'Opening portfolio…';
     }
 
     function updateFpsUI(val, minVal) {
@@ -118,7 +129,7 @@
         introActive = false;
         introPaused = false;
         setLoadProgress(1);
-        root.setAttribute('data-intro', 'ready');
+        setIntroState('ready');
         try {
             localStorage.setItem(STORAGE_KEY, '1');
         } catch (e) {
@@ -133,10 +144,14 @@
         introElapsed += Math.min(50, Math.max(0, now - introLastNow));
         introLastNow = now;
 
-        const nextState = introElapsed >= ZOOM_START_MS ? 'zooming' : 'opening';
-        if (root.getAttribute('data-intro') !== nextState) {
-            root.setAttribute('data-intro', nextState);
-        }
+        const nextState =
+            introElapsed >= ZOOM_START_MS
+                ? 'zooming'
+                : introElapsed >= PULL_END_MS
+                ? 'opening'
+                : 'pulling';
+        setIntroState(nextState);
+
         if (introElapsed >= INTRO_TOTAL_MS) {
             finishIntro();
             return;
@@ -151,7 +166,7 @@
         introElapsed = 0;
         introLastNow = 0;
         resetFps();
-        root.setAttribute('data-intro', 'opening');
+        setIntroState('pulling');
         if (!introPaused) introRaf = window.requestAnimationFrame(tickIntro);
     }
 
@@ -161,8 +176,8 @@
             return;
         }
         introActive = true;
-        root.setAttribute('data-intro', 'loading');
-        setLoadProgress(0.18);
+        setIntroState('loading');
+        setLoadProgress(0.2);
 
         let doneCount = 0;
         let started = false;
@@ -175,7 +190,7 @@
                 started = true;
                 loadTimer = window.setTimeout(() => {
                     if (introActive) beginOpenAnimation();
-                }, 260);
+                }, 420);
             }
         };
 
@@ -200,7 +215,7 @@
                 setLoadProgress(1);
                 beginOpenAnimation();
             }
-        }, 900);
+        }, 950);
     }
 
     function replayOpening() {
@@ -208,15 +223,15 @@
         window.scrollTo({ top: 0, behavior: 'auto' });
         stopIntroTimers();
         setLoadProgress(0.25);
-        root.setAttribute('data-intro', 'loading');
+        setIntroState('loading');
         introActive = true;
         resetFps();
         loadTimer = window.setTimeout(() => {
             setLoadProgress(1);
             loadTimer = window.setTimeout(() => {
                 if (introActive) beginOpenAnimation();
-            }, 140);
-        }, 280);
+            }, 260);
+        }, 380);
     }
 
     skipBtn?.addEventListener('click', finishIntro);
