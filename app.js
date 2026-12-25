@@ -415,10 +415,95 @@
     });
 
     /* ----------------------------------------------------------------------
-       Under-3s Opening Choreography (first visit only, real loading progress)
+       Under-3s Opening Choreography (pausable rAF, zero layout shift)
+       Laptop: closed center -> 3D 2-page spread -> pop-ups -> slide right + headline
+       Phone:  smaller fitted cover -> open -> fewer shapes -> settle below text
+       Total animation: 2.45 s (< 3 s). Pauses when tab is hidden.
        ---------------------------------------------------------------------- */
-    let introTimers = [];
+    const INTRO_DURATION_MS = 2450;
+    const PHASE_UNFOLD_MS = 800;
+    const PHASE_SETTLE_MS = 1550;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const fpsEnabled = urlParams.get('fps') === '1';
+    const fpsHud = document.getElementById('fps-hud');
+    const fpsNowEl = document.getElementById('fps-now');
+    const fpsMinEl = document.getElementById('fps-min');
+    const fpsShapesEl = document.getElementById('fps-shapes');
+    const fpsReplayBtn = document.getElementById('fps-replay');
+
+    let introRafId = 0;
+    let loadSafetyTimer = 0;
+    let loadDelayTimer = 0;
     let isIntroActive = false;
+    let isIntroPaused = false;
+    let introElapsed = 0;
+    let introLastNow = 0;
+    let currentPhase = root.getAttribute('data-intro') || 'ready';
+
+    // FPS tracking state (active during intro when measuring or ?fps=1)
+    let fpsLastTs = 0;
+    let fpsFrames = 0;
+    let fpsWindowMs = 0;
+    let fpsLowest = Infinity;
+    let fpsLastReadout = 0;
+    let slowFrameStreak = 0;
+    let lowPerfTriggered = false;
+
+    function getActiveShapeCount() {
+        const phone = window.innerWidth <= 980;
+        if (lowPerfTriggered) return 3;
+        return phone ? 4 : 6;
+    }
+
+    function updateFpsHud(nowVal, minVal) {
+        if (!fpsEnabled || !fpsHud) return;
+        if (typeof nowVal === 'number' && fpsNowEl) {
+            fpsNowEl.textContent = String(Math.round(nowVal));
+        }
+        if (fpsMinEl) {
+            fpsMinEl.textContent = Number.isFinite(minVal) ? String(Math.round(minVal)) : '--';
+        }
+        if (fpsShapesEl) {
+            const count = getActiveShapeCount();
+            fpsShapesEl.textContent = lowPerfTriggered ? `${count} shapes (auto)` : `${count} shapes`;
+        }
+    }
+
+    function resetFpsStats() {
+        fpsLastTs = 0;
+        fpsFrames = 0;
+        fpsWindowMs = 0;
+        fpsLowest = Infinity;
+        fpsLastReadout = 0;
+        slowFrameStreak = 0;
+        updateFpsHud(null, Infinity);
+        if (fpsNowEl) fpsNowEl.textContent = '--';
+    }
+
+    function triggerLowPerfMode() {
+        if (lowPerfTriggered) return;
+        lowPerfTriggered = true;
+        root.setAttribute('data-perf', 'low');
+        updateFpsHud(fpsLastReadout || undefined, fpsLowest);
+    }
+
+    // Proactive check for constrained hardware
+    if (
+        (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
+        (navigator.deviceMemory && navigator.deviceMemory <= 2)
+    ) {
+        triggerLowPerfMode();
+    }
+
+    if (fpsEnabled && fpsHud) {
+        fpsHud.hidden = false;
+        root.setAttribute('data-fps', '1');
+        updateFpsHud(null, Infinity);
+        if (prefersReducedMotion && fpsShapesEl) {
+            fpsShapesEl.textContent = 'reduced motion';
+        }
+    }
 
     function measureIntroOffsets() {
         if (!bookMover) return;
@@ -427,22 +512,32 @@
         root.style.setProperty('--intro-dx', '0px');
         root.style.setProperty('--intro-dy', '0px');
         root.style.setProperty('--intro-scale', '1');
+        root.style.setProperty('--intro-open-scale', '1');
         root.style.setProperty('--intro-open-shift', '0px');
 
         const rect = bookMover.getBoundingClientRect();
-        const isMobile = window.innerWidth <= 980;
+        const isPhone = window.innerWidth <= 980;
         const targetX = window.innerWidth * 0.5;
-        const targetY = window.innerHeight * (isMobile ? 0.44 : 0.46);
+        const targetY = window.innerHeight * (isPhone ? 0.44 : 0.46);
         const currentCenterX = rect.left + rect.width * 0.5;
         const currentCenterY = rect.top + rect.height * 0.5;
 
         const dx = Math.round(targetX - currentCenterX);
         const dy = Math.round(targetY - currentCenterY);
-        const scale = isMobile ? 0.94 : Math.min(1.1, Math.max(0.96, window.innerWidth / 1280));
+
+        // Laptop: generous center presence. Phone: smaller single-cover fitted cleanly inside viewport
+        const closedScale = isPhone
+            ? Math.min(0.92, (window.innerWidth - 52) / Math.max(120, rect.width))
+            : Math.min(1.08, Math.max(0.96, window.innerWidth / 1280));
+        // When opened into a two-page spread, fit cleanly inside phone viewport with zero sideways scroll
+        const openScale = isPhone
+            ? Math.min(0.86, (window.innerWidth - 36) / Math.max(240, rect.width * 2))
+            : closedScale;
 
         root.style.setProperty('--intro-dx', `${dx}px`);
         root.style.setProperty('--intro-dy', `${dy}px`);
-        root.style.setProperty('--intro-scale', scale.toFixed(3));
+        root.style.setProperty('--intro-scale', closedScale.toFixed(3));
+        root.style.setProperty('--intro-open-scale', openScale.toFixed(3));
         root.style.setProperty('--intro-open-shift', '0px');
 
         void bookMover.offsetHeight;
@@ -450,12 +545,18 @@
     }
 
     function clearIntroTimers() {
-        introTimers.forEach((id) => window.clearTimeout(id));
-        introTimers = [];
-    }
-
-    function schedule(fn, ms) {
-        introTimers.push(window.setTimeout(fn, ms));
+        if (introRafId) {
+            window.cancelAnimationFrame(introRafId);
+            introRafId = 0;
+        }
+        if (loadSafetyTimer) {
+            window.clearTimeout(loadSafetyTimer);
+            loadSafetyTimer = 0;
+        }
+        if (loadDelayTimer) {
+            window.clearTimeout(loadDelayTimer);
+            loadDelayTimer = 0;
+        }
     }
 
     function setProgress(ratio) {
@@ -472,12 +573,79 @@
         }
     }
 
+    function setIntroPhase(phase) {
+        if (currentPhase === phase) return;
+        currentPhase = phase;
+        root.setAttribute('data-intro', phase);
+    }
+
     function finishIntro() {
         clearIntroTimers();
         isIntroActive = false;
+        isIntroPaused = false;
+        root.removeAttribute('data-intro-paused');
         setProgress(1);
-        root.setAttribute('data-intro', 'ready');
+        setIntroPhase('ready');
+        updateFpsHud(fpsLastReadout || undefined, fpsLowest);
         markSeen();
+    }
+
+    function sampleFps(now) {
+        if (!fpsLastTs) {
+            fpsLastTs = now;
+            return;
+        }
+        const dt = now - fpsLastTs;
+        fpsLastTs = now;
+        if (dt <= 0 || dt > 120) return; // Ignore warmup / tab resume spikes
+
+        fpsFrames += 1;
+        fpsWindowMs += dt;
+
+        // Detect slow frames adaptively to reduce pop-up shapes
+        if (dt > 28) {
+            slowFrameStreak += 1;
+            if (slowFrameStreak >= 4) triggerLowPerfMode();
+        } else {
+            slowFrameStreak = Math.max(0, slowFrameStreak - 1);
+        }
+
+        if (fpsWindowMs >= 160) {
+            const fps = (fpsFrames * 1000) / fpsWindowMs;
+            fpsLastReadout = fps;
+            if (fps < fpsLowest) fpsLowest = fps;
+            if (fps < 42) triggerLowPerfMode();
+            updateFpsHud(fps, fpsLowest);
+            fpsFrames = 0;
+            fpsWindowMs = 0;
+        }
+    }
+
+    function tickIntro(now) {
+        if (!isIntroActive || isIntroPaused) return;
+
+        sampleFps(now);
+
+        if (!introLastNow) {
+            introLastNow = now;
+        }
+        const delta = Math.min(50, Math.max(0, now - introLastNow));
+        introLastNow = now;
+        introElapsed += delta;
+
+        if (introElapsed >= INTRO_DURATION_MS) {
+            finishIntro();
+            return;
+        }
+        if (introElapsed >= PHASE_SETTLE_MS) {
+            setIntroPhase('settling');
+        } else if (introElapsed >= PHASE_UNFOLD_MS) {
+            setIntroPhase('unfolding');
+        } else {
+            setIntroPhase('opening');
+        }
+
+        introRafId = window.requestAnimationFrame(tickIntro);
     }
 
     function trackRealLoadingProgress(onDone) {
@@ -514,7 +682,7 @@
             img.src = src;
         });
 
-        schedule(() => {
+        loadSafetyTimer = window.setTimeout(() => {
             if (!finished) {
                 finished = true;
                 setProgress(1);
@@ -523,23 +691,21 @@
         }, 1200);
     }
 
-    // Total opening animation duration: 2.55 s (cleanly under 3 seconds!)
     function runOpeningTimeline() {
         clearIntroTimers();
         isIntroActive = true;
-        root.setAttribute('data-intro', 'opening');
+        isIntroPaused = Boolean(document.hidden);
+        introElapsed = 0;
+        introLastNow = 0;
+        resetFpsStats();
+        setIntroPhase('opening');
 
-        schedule(() => {
-            if (isIntroActive) root.setAttribute('data-intro', 'unfolding');
-        }, 820);
-
-        schedule(() => {
-            if (isIntroActive) root.setAttribute('data-intro', 'settling');
-        }, 1620);
-
-        schedule(() => {
-            if (isIntroActive) finishIntro();
-        }, 2550);
+        if (isIntroPaused) {
+            root.setAttribute('data-intro-paused', 'true');
+            return;
+        }
+        root.removeAttribute('data-intro-paused');
+        introRafId = window.requestAnimationFrame(tickIntro);
     }
 
     function startIntroFlow() {
@@ -548,14 +714,43 @@
             return;
         }
         isIntroActive = true;
-        root.setAttribute('data-intro', 'loading');
+        setIntroPhase('loading');
         measureIntroOffsets();
         trackRealLoadingProgress(() => {
-            schedule(() => {
-                if (isIntroActive) runOpeningTimeline();
+            loadDelayTimer = window.setTimeout(() => {
+                if (isIntroActive && !document.hidden) runOpeningTimeline();
+                else if (isIntroActive && document.hidden) {
+                    isIntroPaused = true;
+                    root.setAttribute('data-intro-paused', 'true');
+                    introElapsed = 0;
+                    currentPhase = 'opening';
+                }
             }, 140);
         });
     }
+
+    // Pause opening animation & FPS sampling when the tab is hidden
+    document.addEventListener('visibilitychange', () => {
+        if (!isIntroActive) return;
+        if (document.hidden) {
+            isIntroPaused = true;
+            root.setAttribute('data-intro-paused', 'true');
+            if (introRafId) {
+                window.cancelAnimationFrame(introRafId);
+                introRafId = 0;
+            }
+        } else {
+            isIntroPaused = false;
+            root.removeAttribute('data-intro-paused');
+            introLastNow = 0;
+            fpsLastTs = 0;
+            if (currentPhase === 'loading') {
+                runOpeningTimeline();
+            } else {
+                introRafId = window.requestAnimationFrame(tickIntro);
+            }
+        }
+    });
 
     /* ----------------------------------------------------------------------
        Orange Bookmark Ribbon + Mobile Scroll Progress + Active Nav Highlight
@@ -711,30 +906,54 @@
         });
     });
 
-    skipBtn?.addEventListener('click', finishIntro);
-    replayBtn?.addEventListener('click', () => {
+    let replayStepTimer = 0;
+    function triggerReplay() {
         if (prefersReducedMotion) return;
+        clearIntroTimers();
+        if (replayStepTimer) {
+            window.clearInterval(replayStepTimer);
+            replayStepTimer = 0;
+        }
         window.scrollTo({ top: 0, behavior: 'auto' });
         turnLeaf?.classList.remove('is-turning');
         setProgress(0);
-        root.setAttribute('data-intro', 'loading');
+        resetFpsStats();
+        isIntroActive = true;
+        isIntroPaused = false;
+        root.removeAttribute('data-intro-paused');
+        setIntroPhase('loading');
         window.requestAnimationFrame(() => {
             measureIntroOffsets();
             let p = 0.3;
             setProgress(p);
-            const step = window.setInterval(() => {
+            replayStepTimer = window.setInterval(() => {
                 p += 0.35;
                 setProgress(p);
-                if (p >= 1) window.clearInterval(step);
-            }, 80);
-            isIntroActive = true;
-            schedule(() => {
-                window.clearInterval(step);
+                if (p >= 1) {
+                    window.clearInterval(replayStepTimer);
+                    replayStepTimer = 0;
+                }
+            }, 70);
+            loadDelayTimer = window.setTimeout(() => {
+                if (replayStepTimer) {
+                    window.clearInterval(replayStepTimer);
+                    replayStepTimer = 0;
+                }
                 setProgress(1);
-                runOpeningTimeline();
-            }, 340);
+                if (isIntroActive) runOpeningTimeline();
+            }, 290);
         });
+    }
+
+    skipBtn?.addEventListener('click', () => {
+        if (replayStepTimer) {
+            window.clearInterval(replayStepTimer);
+            replayStepTimer = 0;
+        }
+        finishIntro();
     });
+    replayBtn?.addEventListener('click', triggerReplay);
+    fpsReplayBtn?.addEventListener('click', triggerReplay);
 
     window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {

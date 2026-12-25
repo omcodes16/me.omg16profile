@@ -48,6 +48,7 @@
 html {
     scroll-behavior: smooth;
     background-color: var(--blue);
+    overflow-x: clip;
 }
 
 body {
@@ -57,7 +58,7 @@ body {
     color: var(--white);
     font-family: var(--font-main);
     line-height: 1.5;
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -141,6 +142,57 @@ html[data-intro="settling"] .skip-btn {
 
 .skip-btn:hover {
     transform: translate3d(-2px, -2px, 0);
+}
+
+/* Opt-in FPS Counter HUD (visible ONLY with ?fps=1) */
+.fps-hud {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 130;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background-color: var(--pure-black);
+    color: var(--white);
+    border: 3px solid var(--white);
+    border-radius: 12px;
+    box-shadow: var(--shadow-sm);
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.fps-hud[hidden] {
+    display: none;
+}
+
+.fps-metrics {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.fps-metrics strong {
+    color: var(--yellow);
+    font-weight: 800;
+}
+
+.fps-replay-btn {
+    padding: 4px 10px;
+    background-color: var(--orange);
+    color: var(--white);
+    border: 2px solid var(--white);
+    border-radius: 8px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.14s ease;
+}
+
+.fps-replay-btn:hover {
+    transform: translate3d(-1px, -1px, 0);
 }
 
 /* ==========================================================================
@@ -732,13 +784,15 @@ html[data-intro="loading"] .book-mover {
 html[data-intro="opening"] .book-mover,
 html[data-intro="unfolding"] .book-mover {
     transform: translate3d(calc(var(--intro-dx) + var(--intro-open-shift)), var(--intro-dy), 0)
-        scale(var(--intro-scale));
-    transition: transform 0.78s cubic-bezier(0.22, 0.85, 0.3, 1);
+        scale(var(--intro-open-scale, var(--intro-scale)));
+    transition: transform 0.72s cubic-bezier(0.22, 0.85, 0.3, 1);
+    will-change: transform;
 }
 
 html[data-intro="settling"] .book-mover {
     transform: translate3d(0, 0, 0) scale(1);
     transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
 }
 
 .book-tilt {
@@ -2164,6 +2218,13 @@ html[data-intro="settling"] .project-strip-wrap {
 .sem-note-box strong { display: block; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
 .sem-note-box p { margin: 0; font-size: 0.96rem; font-weight: 600; }
 
+/* Adaptive slow-device shape reduction (triggered automatically when FPS drops) */
+html[data-perf="low"] .pop-bolt,
+html[data-perf="low"] .pop-chip,
+html[data-perf="low"] .pop-flag {
+    display: none;
+}
+
 /* ==========================================================================
    Responsive (Mobile stacks text first, book below, road becomes vertical)
    ========================================================================== */
@@ -2172,6 +2233,24 @@ html[data-intro="settling"] .project-strip-wrap {
     :root {
         --book-w: min(41vw, 190px);
         --book-h: calc(var(--book-w) * 1.46);
+    }
+
+    /* Fewer pop-up shapes on phone for crisp 60 FPS opening */
+    .pop-bolt,
+    .pop-chip {
+        display: none;
+    }
+
+    .fps-hud {
+        left: 12px;
+        bottom: 12px;
+        font-size: 0.7rem;
+        padding: 6px 10px;
+        gap: 8px;
+    }
+
+    html[data-fps="1"] .skip-btn {
+        bottom: 62px;
     }
 
     .section-ribbon { display: none; }

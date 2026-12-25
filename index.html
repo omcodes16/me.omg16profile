@@ -56,6 +56,16 @@
         Skip intro →
     </button>
 
+    <!-- Opt-in FPS Counter HUD (visible only with ?fps=1 in URL) -->
+    <div id="fps-hud" class="fps-hud" hidden aria-live="polite" aria-label="Animation FPS monitor">
+        <div class="fps-metrics">
+            <span><strong id="fps-now">--</strong> FPS</span>
+            <span>Min <strong id="fps-min">--</strong></span>
+            <span id="fps-shapes">6 shapes</span>
+        </div>
+        <button type="button" id="fps-replay" class="fps-replay-btn">↻ Replay</button>
+    </div>
+
     <!-- Opening Backdrop Layer -->
     <div id="intro-scrim" class="intro-scrim" aria-hidden="true"></div>
 
