@@ -3,12 +3,13 @@
    Animations stick to transform and opacity for smooth rendering. */
 
 :root {
-    --blue: #2B3BD6;
-    --yellow: #FFD23F;
-    --orange: #FF5A36;
-    --green: #19B88A;
-    --white: #FFFFFF;
-    --black: #111111;
+    --blue: #1F2FB8;
+    --blue-deep: #15218A;
+    --yellow: #FFD13B;
+    --orange: #FF5630;
+    --green: #17B887;
+    --white: #FFFDF7;
+    --black: #121218;
 
     --font-main: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
     --font-hand: 'Caveat', cursive;
@@ -92,7 +93,7 @@ a {
     position: fixed;
     inset: 0;
     z-index: 300;
-    background-color: var(--blue);
+    background-color: var(--blue-deep);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -100,12 +101,29 @@ a {
     opacity: 1;
     transform: scale(1);
     overflow: hidden;
-    transition: opacity 0.36s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.4s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.intro-overlay::before {
+    content: '';
+    position: absolute;
+    inset: clamp(14px, 3.2vw, 34px);
+    background-color: var(--blue);
+    border: 4px solid var(--white);
+    border-radius: 20px;
+    box-shadow: 0 0 0 4px var(--black);
+    pointer-events: none;
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease;
+}
+
+html[data-intro="zooming"] .intro-overlay::before {
+    transform: scale(1.08);
+    opacity: 0;
 }
 
 html[data-intro="zooming"] .intro-overlay {
     opacity: 0;
-    transform: scale(1.06);
+    transform: scale(1.05);
 }
 
 html[data-intro="ready"] .intro-overlay {
@@ -1048,6 +1066,37 @@ html[data-intro="opening"] .flipbook-column {
 .icon-btn:active { transform: translate3d(2px, 2px, 0); }
 
 /* Optional Retro Mini Cassette Lo-Fi Toggle (OFF by default) */
+.cassette-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cassette-ext {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 46px;
+    background-color: var(--green);
+    color: var(--black);
+    border: 3px solid var(--black);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    font-size: 1.05rem;
+    font-weight: 800;
+    transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.cassette-ext:hover {
+    transform: translate3d(-2px, -2px, 0);
+    background-color: var(--yellow);
+}
+
+.cassette-ext:active {
+    transform: translate3d(2px, 2px, 0);
+}
+
 .cassette-btn {
     display: inline-flex;
     align-items: center;
@@ -2347,22 +2396,65 @@ html[data-intro="opening"] .flipbook-column {
     font-weight: 700;
 }
 
+.journey-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 40px 0 18px;
+}
+
+.journey-header .subsection-title {
+    margin: 0;
+}
+
+.journey-title-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.journey-status-pill {
+    display: inline-block;
+    padding: 5px 12px;
+    background-color: var(--yellow);
+    color: var(--black);
+    border: 3px solid var(--black);
+    border-radius: 999px;
+    box-shadow: 3px 3px 0 var(--black);
+    font-size: 0.9rem;
+    font-weight: 800;
+}
+
+.journey-road-wrap {
+    position: relative;
+    padding-top: 62px;
+}
+
 .journey-track {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr)) auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
     align-items: stretch;
-    gap: 12px;
+    gap: 18px;
     padding: 16px 0;
 }
 
+.journey-road-wrap.is-expanded .journey-track {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) auto;
+    gap: 12px;
+}
+
+/* Base asphalt track */
 .journey-track::before {
     content: '';
     position: absolute;
     left: 16px;
     right: 60px;
     top: 50%;
-    height: 10px;
+    height: 12px;
     background-color: var(--black);
     border-top: 2px solid var(--white);
     border-bottom: 2px solid var(--white);
@@ -2370,11 +2462,84 @@ html[data-intro="opening"] .flipbook-column {
     z-index: 0;
 }
 
+/* Lit yellow/orange progress strip filling up to Sem 3 on scroll */
+.journey-progress-fill {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    height: 6px;
+    width: var(--road-fill, 0%);
+    background-color: var(--yellow);
+    border-radius: 999px;
+    transform: translate3d(0, -50%, 0);
+    transform-origin: left center;
+    transition: width 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 1;
+    pointer-events: none;
+}
+
+/* Custom cut-paper RC Robot Car driving along the road to Sem 3 */
+.journey-racer {
+    position: absolute;
+    top: 6px;
+    left: 0;
+    width: 78px;
+    height: 50px;
+    z-index: 4;
+    pointer-events: none;
+    transform: translate3d(var(--racer-x, 0px), 0, 0);
+    transition: transform 1.2s cubic-bezier(0.22, 1.04, 0.36, 1);
+    will-change: transform;
+}
+
+.journey-racer svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.journey-racer.is-driving .racer-body {
+    animation: racer-bob 0.22s ease-in-out infinite alternate;
+}
+
+.journey-racer.is-driving .racer-wheel {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: wheel-spin 0.32s linear infinite;
+}
+
+@keyframes racer-bob {
+    from { transform: translateY(0px); }
+    to { transform: translateY(-2.5px); }
+}
+
+@keyframes wheel-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.racer-tag {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 2px 7px;
+    background-color: var(--orange);
+    color: var(--white);
+    border: 2px solid var(--black);
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: 2px 2px 0 var(--black);
+}
+
 .sem-node {
     position: relative;
     z-index: 2;
-    min-height: 104px;
-    padding: 12px 6px;
+    min-height: 108px;
+    padding: 12px 10px;
     border: 3px solid var(--white);
     border-radius: var(--radius);
     box-shadow: var(--shadow-sm);
@@ -2387,25 +2552,36 @@ html[data-intro="opening"] .flipbook-column {
     text-align: center;
     gap: 4px;
     cursor: pointer;
-    transition: transform 0.14s ease;
+    transition: transform 0.16s ease, opacity 0.25s ease;
 }
 
 .sem-node:hover { transform: translate3d(0, -4px, 0); }
-.sem-node strong { font-size: 1rem; font-weight: 800; line-height: 1.15; }
-.sem-node span { font-size: 1rem; font-weight: 600; line-height: 1.2; }
+.sem-node strong { font-size: 1.05rem; font-weight: 800; line-height: 1.15; }
+.sem-node span { font-size: 0.96rem; font-weight: 700; line-height: 1.2; }
 
 .sem-completed { background-color: var(--green); }
-.sem-current { background-color: var(--yellow); border-color: var(--black); }
-.sem-next { background-color: var(--orange); color: var(--white); }
-.sem-future { border: 3px dashed var(--black); }
+.sem-current {
+    background-color: var(--yellow);
+    border-color: var(--black);
+    box-shadow: 0 0 0 3px var(--white), 6px 6px 0 var(--black);
+}
+.sem-next { background-color: var(--orange); color: var(--white); opacity: 0.72; }
+.sem-future { border: 3px dashed var(--black); opacity: 0.56; }
+.sem-next:hover, .sem-future:hover { opacity: 1; }
+
+/* Hide Sem 4-8 by default so roadmap stops cleanly at Sem 3 until toggled */
+.journey-road-wrap:not(.is-expanded) .sem-node.is-locked-hidden {
+    display: none;
+}
 
 .road-flag {
     position: relative;
     z-index: 2;
     align-self: center;
-    min-height: 60px;
+    min-height: 62px;
     padding: 12px 18px;
     display: inline-flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     background-color: var(--black);
@@ -2415,7 +2591,16 @@ html[data-intro="opening"] .flipbook-column {
     box-shadow: var(--shadow-sm);
     font-size: 1rem;
     font-weight: 800;
+    line-height: 1.1;
     white-space: nowrap;
+}
+
+.road-flag small {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 
 /* ==========================================================================
@@ -2723,7 +2908,9 @@ html[data-intro="opening"] .flipbook-column {
     .achievements-grid > .paper-card:last-child { grid-column: 1 / -1 !important; }
 
     /* Vertical Semester Road */
-    .journey-track { grid-template-columns: 1fr; padding-left: 28px; }
+    .journey-road-wrap { padding-top: 8px; }
+    .journey-track,
+    .journey-road-wrap.is-expanded .journey-track { grid-template-columns: 1fr; padding-left: 30px; }
 
     .journey-track::before {
         top: 16px;
@@ -2737,6 +2924,24 @@ html[data-intro="opening"] .flipbook-column {
         border-left: 2px solid var(--white);
         border-right: 2px solid var(--white);
         transform: none;
+    }
+
+    .journey-progress-fill {
+        left: 13px;
+        top: 16px;
+        width: 4px;
+        height: var(--road-fill-y, 0px);
+        transform: none;
+        transition: height 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .journey-racer {
+        top: 0;
+        left: auto;
+        right: 14px;
+        width: 62px;
+        height: 40px;
+        transform: translate3d(0, var(--racer-y, 0px), 0);
     }
 
     .sem-node {

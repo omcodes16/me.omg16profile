@@ -1245,13 +1245,90 @@
         });
     });
 
-    function renderJourney() {
+    let journeyDriven = false;
+    function createRacerSVG() {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 88 52');
+        svg.setAttribute('aria-hidden', 'true');
+
+        const add = (tag, attrs, parent = svg) => {
+            const node = document.createElementNS(ns, tag);
+            Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
+            parent.appendChild(node);
+            return node;
+        };
+
+        const body = add('g', { class: 'racer-body' });
+        // RC antenna + LED tip
+        add('line', { x1: 22, y1: 16, x2: 16, y2: 4, stroke: '#121218', 'stroke-width': 3, 'stroke-linecap': 'round' }, body);
+        add('circle', { cx: 16, cy: 4, r: 4, fill: '#17B887', stroke: '#121218', 'stroke-width': 2 }, body);
+        // Cabin & coral chassis
+        add('path', { d: 'M18 22 L28 10 H54 L64 22 Z', fill: '#FFD13B', stroke: '#121218', 'stroke-width': 3, 'stroke-linejoin': 'round' }, body);
+        add('path', { d: 'M32 14 H50 L56 22 H26 Z', fill: '#FFFDF7', stroke: '#121218', 'stroke-width': 2, 'stroke-linejoin': 'round' }, body);
+        add('rect', { x: 8, y: 21, width: 70, height: 18, rx: 6, fill: '#FF5630', stroke: '#121218', 'stroke-width': 3 }, body);
+        // Headlight
+        add('rect', { x: 73, y: 25, width: 7, height: 7, rx: 2, fill: '#FFD13B', stroke: '#121218', 'stroke-width': 2 }, body);
+        // Racing stripe
+        add('rect', { x: 20, y: 28, width: 34, height: 5, rx: 2, fill: '#FFFDF7' }, body);
+
+        // Two spinning wheels
+        [24, 60].forEach((cx) => {
+            const wg = add('g', { class: 'racer-wheel' });
+            add('circle', { cx, cy: 40, r: 9.5, fill: '#121218', stroke: '#FFFDF7', 'stroke-width': 2 }, wg);
+            add('circle', { cx, cy: 40, r: 4, fill: '#FFD13B' }, wg);
+            add('line', { x1: cx - 3, y1: 40, x2: cx + 3, y2: 40, stroke: '#121218', 'stroke-width': 1.5 }, wg);
+        });
+
+        return svg;
+    }
+
+    function positionJourneyRacer(animate = false) {
+        const wrap = document.getElementById('journey-road-wrap');
         const track = document.getElementById('journey-track');
-        if (!track) return;
+        const racer = wrap?.querySelector('.journey-racer');
+        const fill = track?.querySelector('.journey-progress-fill');
+        const currentNode = track?.querySelector('.sem-current');
+        if (!wrap || !track || !racer || !fill || !currentNode) return;
+
+        const isVertical = window.innerWidth <= 1024;
+        const wrapRect = wrap.getBoundingClientRect();
+        const trackRect = track.getBoundingClientRect();
+        const nodeRect = currentNode.getBoundingClientRect();
+
+        if (isVertical) {
+            const targetY = Math.max(0, nodeRect.top - wrapRect.top + nodeRect.height / 2 - racer.offsetHeight / 2);
+            const fillH = Math.max(0, nodeRect.top - trackRect.top + nodeRect.height / 2 - 16);
+            racer.style.setProperty('--racer-y', `${Math.round(targetY)}px`);
+            fill.style.setProperty('--road-fill-y', `${Math.round(fillH)}px`);
+        } else {
+            const targetX = Math.max(0, nodeRect.left - wrapRect.left + nodeRect.width / 2 - racer.offsetWidth / 2);
+            const fillPct = Math.max(0, Math.min(100, ((nodeRect.left - trackRect.left + nodeRect.width / 2 - 16) / Math.max(1, trackRect.width)) * 100));
+            racer.style.setProperty('--racer-x', `${Math.round(targetX)}px`);
+            fill.style.setProperty('--road-fill', `${fillPct.toFixed(1)}%`);
+        }
+
+        if (animate && !prefersReducedMotion) {
+            racer.classList.add('is-driving');
+            window.setTimeout(() => racer.classList.remove('is-driving'), 1220);
+        }
+    }
+
+    function renderJourney() {
+        const wrap = document.getElementById('journey-road-wrap');
+        const track = document.getElementById('journey-track');
+        const toggleBtn = document.getElementById('journey-toggle');
+        if (!wrap || !track) return;
         track.replaceChildren();
 
-        DATA.semesters.forEach((s) => {
-            const btn = el('button', `sem-node sem-${s.status}`);
+        const fill = el('div', 'journey-progress-fill');
+        fill.setAttribute('aria-hidden', 'true');
+        track.appendChild(fill);
+
+        const currentIdx = DATA.semesters.findIndex((s) => s.status === 'current');
+        DATA.semesters.forEach((s, idx) => {
+            const lockedAfterCurrent = currentIdx !== -1 && idx > currentIdx;
+            const btn = el('button', `sem-node sem-${s.status}${lockedAfterCurrent ? ' is-locked-hidden' : ''}`);
             btn.type = 'button';
             btn.setAttribute('role', 'listitem');
             btn.appendChild(el('strong', '', s.sem));
@@ -1260,7 +1337,51 @@
             track.appendChild(btn);
         });
 
-        track.appendChild(el('div', 'road-flag', '2029'));
+        const flag = el('div', 'road-flag');
+        flag.appendChild(el('span', '', '2029'));
+        flag.appendChild(el('small', '', 'Target'));
+        track.appendChild(flag);
+
+        // Add RC racer above the track (once)
+        wrap.querySelector('.journey-racer')?.remove();
+        const racer = el('div', 'journey-racer');
+        racer.setAttribute('aria-hidden', 'true');
+        racer.appendChild(el('span', 'racer-tag', 'Sem 3'));
+        racer.appendChild(createRacerSVG());
+        wrap.appendChild(racer);
+
+        toggleBtn?.addEventListener('click', () => {
+            const expanded = wrap.classList.toggle('is-expanded');
+            toggleBtn.setAttribute('aria-pressed', String(expanded));
+            toggleBtn.textContent = expanded ? 'Focus Sem 1–3' : 'Show Sem 4–8';
+            window.requestAnimationFrame(() => positionJourneyRacer(true));
+        });
+
+        // Drive car to Sem 3 the first time the journey section scrolls into view
+        if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+            journeyDriven = true;
+            window.requestAnimationFrame(() => positionJourneyRacer(false));
+        } else {
+            const jObserver = new IntersectionObserver(
+                (entries) => {
+                    if (entries.some((e) => e.isIntersecting) && !journeyDriven) {
+                        journeyDriven = true;
+                        window.setTimeout(() => positionJourneyRacer(true), 180);
+                        jObserver.disconnect();
+                    }
+                },
+                { threshold: 0.25 }
+            );
+            jObserver.observe(wrap);
+        }
+
+        window.addEventListener(
+            'resize',
+            () => {
+                if (journeyDriven) positionJourneyRacer(false);
+            },
+            { passive: true }
+        );
     }
 
     function renderSkills() {
@@ -1658,10 +1779,14 @@
     function initLofiCassette() {
         const btn = document.getElementById('lofi-toggle');
         const label = document.getElementById('lofi-label');
+        const extLink = document.getElementById('lofi-ext-link');
         if (!btn) return;
 
-        const baseLabel = (DATA.profile.musicLabel || 'Lo-Fi Tape').trim();
+        const baseLabel = (DATA.profile.musicLabel || 'This Love Vibe').trim();
         if (label) label.textContent = baseLabel;
+        if (extLink && DATA.profile.musicLink) {
+            extLink.href = DATA.profile.musicLink;
+        }
 
         let playing = false;
         let customAudio = null;
@@ -1671,14 +1796,21 @@
         let crackleNode = null;
         let step = 0;
 
-        // Dreamy 4-bar lo-fi progression: Fmaj7 -> Em7 -> Dm7 -> Cmaj7 (Hz)
+        // Original slow 6/8 vintage-ballad progression: Gmaj7 -> Em7 -> Am7 -> D7 (Hz)
         const CHORDS = [
-            [174.61, 220.0, 261.63, 329.63],
+            [196.0, 246.94, 293.66, 369.99],
             [164.81, 196.0, 246.94, 293.66],
-            [146.83, 174.61, 220.0, 261.63],
-            [130.81, 164.81, 196.0, 246.94],
+            [110.0, 196.0, 261.63, 329.63],
+            [146.83, 220.0, 261.63, 369.99],
         ];
-        const STEP_MS = 395; // ~76 BPM eighth-note grid
+        // Soft original plucked topline mapped per 6-step bar (0 = rest)
+        const MELODY = [
+            [493.88, 0, 587.33, 659.25, 0, 587.33],
+            [493.88, 0, 440.0, 392.0, 0, 440.0],
+            [523.25, 0, 493.88, 440.0, 0, 392.0],
+            [440.0, 0, 523.25, 493.88, 0, 369.99],
+        ];
+        const STEP_MS = 340; // Gentle swaying 6/8 ballad pulse
 
         function pulseRibbonBeat() {
             if (prefersReducedMotion || !bookRibbonTab) return;
@@ -1698,23 +1830,41 @@
             freqs.forEach((f, idx) => {
                 const osc = musicCtx.createOscillator();
                 osc.type = 'triangle';
-                osc.frequency.setValueAtTime(f + (idx % 2 ? 0.4 : -0.4), now);
+                osc.frequency.setValueAtTime(f + (idx % 2 ? 0.35 : -0.35), now);
 
                 const lp = musicCtx.createBiquadFilter();
                 lp.type = 'lowpass';
-                lp.frequency.setValueAtTime(680, now);
+                lp.frequency.setValueAtTime(640, now);
 
                 const g = musicCtx.createGain();
                 g.gain.setValueAtTime(0.0001, now);
-                g.gain.linearRampToValueAtTime(0.055, now + 0.09);
-                g.gain.exponentialRampToValueAtTime(0.0008, now + 2.9);
+                g.gain.linearRampToValueAtTime(0.048, now + 0.12);
+                g.gain.exponentialRampToValueAtTime(0.0008, now + 2.05);
 
                 osc.connect(lp);
                 lp.connect(g);
                 g.connect(masterGain);
                 osc.start(now);
-                osc.stop(now + 3.0);
+                osc.stop(now + 2.15);
             });
+        }
+
+        function playMelodyNote(freq) {
+            if (!musicCtx || !masterGain || !freq) return;
+            const now = musicCtx.currentTime;
+            const osc = musicCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+
+            const g = musicCtx.createGain();
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.052, now + 0.035);
+            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.72);
+
+            osc.connect(g);
+            g.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + 0.78);
         }
 
         function playKick() {
@@ -1722,11 +1872,11 @@
             const now = musicCtx.currentTime;
             const osc = musicCtx.createOscillator();
             osc.type = 'sine';
-            osc.frequency.setValueAtTime(118, now);
+            osc.frequency.setValueAtTime(104, now);
             osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
 
             const g = musicCtx.createGain();
-            g.gain.setValueAtTime(0.18, now);
+            g.gain.setValueAtTime(0.14, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
 
             osc.connect(g);
@@ -1750,10 +1900,10 @@
 
             const hp = musicCtx.createBiquadFilter();
             hp.type = 'highpass';
-            hp.frequency.setValueAtTime(5200, now);
+            hp.frequency.setValueAtTime(4800, now);
 
             const g = musicCtx.createGain();
-            g.gain.setValueAtTime(soft ? 0.025 : 0.045, now);
+            g.gain.setValueAtTime(soft ? 0.02 : 0.038, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
 
             src.connect(hp);
@@ -1768,14 +1918,14 @@
             const buf = musicCtx.createBuffer(1, len, musicCtx.sampleRate);
             const data = buf.getChannelData(0);
             for (let i = 0; i < len; i++) {
-                data[i] = Math.random() > 0.996 ? (Math.random() * 2 - 1) * 0.16 : 0;
+                data[i] = Math.random() > 0.996 ? (Math.random() * 2 - 1) * 0.14 : 0;
             }
             const src = musicCtx.createBufferSource();
             src.buffer = buf;
             src.loop = true;
 
             const g = musicCtx.createGain();
-            g.gain.value = 0.2;
+            g.gain.value = 0.18;
             src.connect(g);
             g.connect(masterGain);
             src.start();
@@ -1799,12 +1949,17 @@
 
                 const tick = () => {
                     if (!playing) return;
-                    const barStep = step % 8;
-                    const chordIdx = Math.floor(step / 8) % CHORDS.length;
-                    if (barStep === 0) playChord(CHORDS[chordIdx]);
-                    if (barStep === 0 || barStep === 5) playKick();
-                    if (barStep === 2 || barStep === 6) playHat(false);
-                    else if (barStep % 2 === 1) playHat(true);
+                    const barStep = step % 6;
+                    const chordIdx = Math.floor(step / 6) % CHORDS.length;
+                    if (barStep === 0) {
+                        playChord(CHORDS[chordIdx]);
+                        playKick();
+                    } else if (barStep === 3) {
+                        playHat(false);
+                    } else if (barStep === 2 || barStep === 5) {
+                        playHat(true);
+                    }
+                    playMelodyNote(MELODY[chordIdx][barStep]);
                     step += 1;
                 };
                 tick();

@@ -7,7 +7,7 @@
     <title>Om Giri Goswami | B.Tech CSE Portfolio</title>
     <meta name="description"
         content="Portfolio of Om Giri Goswami — B.Tech CSE student at JEC Jabalpur, building web apps, AI tools and robots." />
-    <meta name="theme-color" content="#2B3BD6" />
+    <meta name="theme-color" content="#1F2FB8" />
     <meta property="og:title" content="Om Giri Goswami | B.Tech CSE Portfolio" />
     <meta property="og:description" content="B.Tech CSE student at JEC Jabalpur, building web apps, AI tools and robots." />
     <meta property="og:type" content="website" />
@@ -15,7 +15,7 @@
 
     <!-- Inline flat cut-paper favicon -->
     <link rel="icon" type="image/svg+xml"
-        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%232B3BD6'/%3E%3Crect x='14' y='10' width='36' height='44' rx='4' fill='%23FFD23F' stroke='%23FFFFFF' stroke-width='4'/%3E%3Crect x='14' y='10' width='8' height='44' rx='2' fill='%23111111'/%3E%3Crect x='28' y='24' width='14' height='14' fill='%23FF5A36'/%3E%3C/svg%3E" />
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231F2FB8'/%3E%3Crect x='14' y='10' width='36' height='44' rx='4' fill='%23FFD13B' stroke='%23FFFDF7' stroke-width='4'/%3E%3Crect x='14' y='10' width='8' height='44' rx='2' fill='%23121218'/%3E%3Crect x='28' y='24' width='14' height='14' fill='%23FF5630'/%3E%3C/svg%3E" />
 
     <!-- Fonts: Bricolage Grotesque (main) & Caveat (handwritten) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -24,7 +24,7 @@
         href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Caveat:wght@600;700&display=swap"
         rel="stylesheet" />
 
-    <link rel="stylesheet" href="./style.css?v=20261225h" />
+    <link rel="stylesheet" href="./style.css?v=20261225j" />
 
     <!-- Pre-paint check: skip intro cleanly on repeat visits or reduced motion -->
     <script>
@@ -34,7 +34,7 @@
                 var params = new URLSearchParams(window.location.search);
                 var forceIntro = params.get('intro') === '1';
                 var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                var seen = localStorage.getItem('om_popup_book_seen_v4') === '1';
+                var seen = localStorage.getItem('om_popup_book_seen_v5') === '1';
                 if (reduce) {
                     root.setAttribute('data-intro', 'ready');
                     root.setAttribute('data-motion', 'reduced');
@@ -229,18 +229,25 @@
                             </svg>
                         </a>
 
-                        <!-- Optional Retro Mini Cassette Lo-Fi Toggle (OFF by default) -->
-                        <button type="button" id="lofi-toggle" class="cassette-btn" aria-pressed="false"
-                            aria-label="Play optional lo-fi background music" title="Play optional Lo-Fi vibe">
-                            <span class="cassette-window" aria-hidden="true">
-                                <span class="cassette-reel"></span>
-                                <span class="cassette-reel"></span>
-                            </span>
-                            <span class="cassette-label" id="lofi-label">Lo-Fi Tape</span>
-                            <span class="cassette-eq" aria-hidden="true">
-                                <span></span><span></span><span></span>
-                            </span>
-                        </button>
+                        <!-- Optional vintage ballad synth toggle (off by default) -->
+                        <div class="cassette-group">
+                            <button type="button" id="lofi-toggle" class="cassette-btn" aria-pressed="false"
+                                aria-label="Play optional vintage love-vibe synth loop" title="Play optional vintage ballad loop">
+                                <span class="cassette-window" aria-hidden="true">
+                                    <span class="cassette-reel"></span>
+                                    <span class="cassette-reel"></span>
+                                </span>
+                                <span class="cassette-label" id="lofi-label">This Love Vibe</span>
+                                <span class="cassette-eq" aria-hidden="true">
+                                    <span></span><span></span><span></span>
+                                </span>
+                            </button>
+                            <a id="lofi-ext-link" class="cassette-ext"
+                                href="https://open.spotify.com/search/I%20Think%20They%20Call%20This%20Love%20Matthew%20Ifield"
+                                target="_blank" rel="noopener noreferrer"
+                                aria-label="Listen to I Think They Call This Love on Spotify"
+                                title="Open I Think They Call This Love on Spotify">↗</a>
+                        </div>
                     </div>
                 </div>
 
@@ -378,8 +385,18 @@
                 </article>
 
                 <div id="about-journey" class="journey-block">
-                    <h3 class="subsection-title">My B.Tech Journey</h3>
-                    <div class="journey-track" id="journey-track" role="list" aria-label="Semester track 1 to 8"></div>
+                    <div class="journey-header">
+                        <div class="journey-title-group">
+                            <h3 class="subsection-title">My B.Tech Journey</h3>
+                            <span class="journey-status-pill">Now at Sem 3</span>
+                        </div>
+                        <button type="button" id="journey-toggle" class="filter-chip" aria-pressed="false">
+                            Show Sem 4–8
+                        </button>
+                    </div>
+                    <div class="journey-road-wrap" id="journey-road-wrap">
+                        <div class="journey-track" id="journey-track" role="list" aria-label="Semester track 1 to 8"></div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -544,8 +561,8 @@
         </div>
     </div>
 
-    <script src="./data.js?v=20261225h" defer></script>
-    <script src="./app.js?v=20261225i" defer></script>
+    <script src="./data.js?v=20261225j" defer></script>
+    <script src="./app.js?v=20261225j" defer></script>
 </body>
 
 </html>

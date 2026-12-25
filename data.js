@@ -26,8 +26,9 @@ window.PORTFOLIO_DATA = {
         linkedin: 'https://linkedin.com/in/omgirigoswami',
         email: 'omg68649@gmail.com',
         web3formsAccessKey: '', // Add your real Web3Forms access key here
-        musicUrl: '', // Optional: paste your own MP3 path (e.g. './audio/vibe.mp3') to replace the built-in lo-fi beat
-        musicLabel: 'Lo-Fi Tape',
+        musicUrl: '', // Optional: paste your own legal MP3 path (e.g. './audio/song.mp3') to replace the built-in synth loop
+        musicLabel: 'This Love Vibe',
+        musicLink: 'https://open.spotify.com/search/I%20Think%20They%20Call%20This%20Love%20Matthew%20Ifield',
         stickers: ['B.Tech CSE', 'Best in Open Innovation'],
     },
 
