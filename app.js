@@ -1,263 +1,639 @@
 /* ==========================================================================
-   Om Giri Goswami — Pop-Up Book Portfolio JS (data.js driven)
-   - Reads projects & semesters from window.PORTFOLIO_DATA
-   - Under 3s 3D opening animation (first visit only, skippable, reduced-motion safe)
-   - Missing images/videos fall back to existing real repo asset if mapped,
-     otherwise render a flat paper "Photo coming soon" card
-   - Empty links automatically hide their button
-   - Orange bookmark ribbon tracks current section (progress bar on mobile)
+   Om Giri Goswami — Flip-Book Portfolio JS (data.js driven)
+   - Reads all content from window.PORTFOLIO_DATA
+   - Under-3s 3D loading book (first visit only, Skip, tab pause, ?fps=1)
+   - Working flip book: horizontal swipe/drag, corner click, buttons, keys
+     (vertical swipe & wheel continue scrolling the page normally)
+   - Web3Forms contact form (with honest fallback until access key is set)
    ========================================================================== */
 
 (() => {
     'use strict';
 
-    const DATA = window.PORTFOLIO_DATA || { projects: [], semesters: [] };
-    const STORAGE_KEY = 'om_popup_book_seen_v2';
-    const CONTACT_EMAIL = 'omgiri68649@gmail.com';
+    const DATA = window.PORTFOLIO_DATA;
+    if (!DATA) return;
 
+    const STORAGE_KEY = 'om_popup_book_seen_v3';
     const root = document.documentElement;
-    const bookMover = document.getElementById('book-mover');
-    const bookTilt = document.getElementById('book-tilt');
-    const bookmarkFill = document.getElementById('bookmark-fill');
-    const bookmarkPct = document.getElementById('bookmark-pct');
-    const skipBtn = document.getElementById('skip-intro');
-    const replayBtn = document.getElementById('replay-intro');
-    const openWorkBtn = document.getElementById('open-work-btn');
-    const replayTurnBtn = document.getElementById('replay-turn-btn');
-    const turnLeaf = document.getElementById('turn-leaf');
-    const menuToggle = document.getElementById('menu-toggle');
-    const siteNav = document.getElementById('site-nav');
-    const contactForm = document.getElementById('contact-form');
-    const formStatus = document.getElementById('form-status');
-    const ribbonLabel = document.getElementById('ribbon-label');
-    const ribbonFill = document.getElementById('ribbon-progress-fill');
-    const mobileFill = document.getElementById('mobile-progress-fill');
-
     const prefersReducedMotion =
         window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const finePointer =
-        window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+
+    const el = (tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    };
 
     /* ----------------------------------------------------------------------
-       Paper "Photo coming soon" helper & smart media loader
+       1. Loading Book Animation (< 3 s) + ?fps=1 Counter + Tab Pause
        ---------------------------------------------------------------------- */
-    function makePhotoSoonCard(labelText, subText) {
-        const box = document.createElement('div');
-        box.className = 'photo-soon';
-        const badge = document.createElement('span');
-        badge.className = 'photo-soon-badge';
-        badge.textContent = labelText || 'Paper placeholder';
-        const title = document.createElement('strong');
-        title.textContent = 'Photo coming soon';
-        box.appendChild(badge);
-        box.appendChild(title);
-        if (subText) {
-            const sub = document.createElement('span');
-            sub.textContent = subText;
-            box.appendChild(sub);
+    const progressFill = document.getElementById('intro-progress-fill');
+    const progressPct = document.getElementById('intro-progress-pct');
+    const skipBtn = document.getElementById('skip-intro');
+    const replayIntroBtn = document.getElementById('replay-intro');
+
+    const params = new URLSearchParams(window.location.search);
+    const fpsEnabled = params.get('fps') === '1';
+    const fpsHud = document.getElementById('fps-hud');
+    const fpsNowEl = document.getElementById('fps-now');
+    const fpsMinEl = document.getElementById('fps-min');
+    const fpsReplayBtn = document.getElementById('fps-replay');
+
+    let introRaf = 0;
+    let loadTimer = 0;
+    let introActive = false;
+    let introPaused = false;
+    let introElapsed = 0;
+    let introLastNow = 0;
+    let fpsLastTs = 0;
+    let fpsFrames = 0;
+    let fpsWindow = 0;
+    let fpsLowest = Infinity;
+
+    const OPEN_START_MS = 0;
+    const INTRO_TOTAL_MS = 1850; // Total < 3 s (including brief real load)
+
+    function setLoadProgress(ratio) {
+        const c = Math.max(0, Math.min(1, ratio));
+        if (progressFill) progressFill.style.transform = `scaleX(${c.toFixed(3)})`;
+        if (progressPct) progressPct.textContent = `${Math.round(c * 100)}%`;
+    }
+
+    function updateFpsUI(val, minVal) {
+        if (!fpsEnabled) return;
+        if (fpsNowEl && typeof val === 'number') fpsNowEl.textContent = String(Math.round(val));
+        if (fpsMinEl) fpsMinEl.textContent = Number.isFinite(minVal) ? String(Math.round(minVal)) : '--';
+    }
+
+    function resetFps() {
+        fpsLastTs = 0;
+        fpsFrames = 0;
+        fpsWindow = 0;
+        fpsLowest = Infinity;
+        if (fpsNowEl) fpsNowEl.textContent = '--';
+        if (fpsMinEl) fpsMinEl.textContent = '--';
+    }
+
+    if (fpsEnabled && fpsHud) {
+        fpsHud.hidden = false;
+    }
+
+    function sampleFps(now) {
+        if (!fpsEnabled) return;
+        if (!fpsLastTs) {
+            fpsLastTs = now;
+            return;
         }
-        return box;
+        const dt = now - fpsLastTs;
+        fpsLastTs = now;
+        if (dt <= 0 || dt > 120) return;
+        fpsFrames += 1;
+        fpsWindow += dt;
+        if (fpsWindow >= 160) {
+            const fps = (fpsFrames * 1000) / fpsWindow;
+            if (fps < fpsLowest) fpsLowest = fps;
+            updateFpsUI(fps, fpsLowest);
+            fpsFrames = 0;
+            fpsWindow = 0;
+        }
     }
 
-    function fileNameFromPath(path) {
-        return (path || '').split('/').pop() || '';
+    function stopIntroTimers() {
+        if (introRaf) {
+            window.cancelAnimationFrame(introRaf);
+            introRaf = 0;
+        }
+        if (loadTimer) {
+            window.clearTimeout(loadTimer);
+            loadTimer = 0;
+        }
     }
 
-    function renderMediaInto(container, mediaItem, badgeInfo) {
-        container.replaceChildren();
+    function finishIntro() {
+        stopIntroTimers();
+        introActive = false;
+        introPaused = false;
+        setLoadProgress(1);
+        root.setAttribute('data-intro', 'ready');
+        try {
+            localStorage.setItem(STORAGE_KEY, '1');
+        } catch (e) {
+            // Ignore private mode errors
+        }
+    }
 
-        const attachBadge = () => {
-            if (!badgeInfo) return;
-            const span = document.createElement('span');
-            span.className = `project-badge ${badgeInfo.color || 'badge-white'}`;
-            span.textContent = badgeInfo.text;
-            container.appendChild(span);
+    function tickIntro(now) {
+        if (!introActive || introPaused) return;
+        sampleFps(now);
+        if (!introLastNow) introLastNow = now;
+        introElapsed += Math.min(50, Math.max(0, now - introLastNow));
+        introLastNow = now;
+
+        if (introElapsed >= OPEN_START_MS) {
+            root.setAttribute('data-intro', 'opening');
+        }
+        if (introElapsed >= INTRO_TOTAL_MS) {
+            finishIntro();
+            return;
+        }
+        introRaf = window.requestAnimationFrame(tickIntro);
+    }
+
+    function beginOpenAnimation() {
+        stopIntroTimers();
+        introActive = true;
+        introPaused = Boolean(document.hidden);
+        introElapsed = 0;
+        introLastNow = 0;
+        resetFps();
+        root.setAttribute('data-intro', 'opening');
+        if (!introPaused) introRaf = window.requestAnimationFrame(tickIntro);
+    }
+
+    function startIntro() {
+        if (prefersReducedMotion) {
+            finishIntro();
+            return;
+        }
+        introActive = true;
+        root.setAttribute('data-intro', 'loading');
+        setLoadProgress(0.15);
+
+        let doneCount = 0;
+        let started = false;
+        const total = 3; // fonts + window load + profile photo
+        const bump = () => {
+            if (started) return;
+            doneCount += 1;
+            setLoadProgress(doneCount / total);
+            if (doneCount >= total) {
+                started = true;
+                loadTimer = window.setTimeout(() => {
+                    if (introActive) beginOpenAnimation();
+                }, 140);
+            }
         };
 
-        if (!mediaItem) {
-            container.appendChild(makePhotoSoonCard('No media', ''));
-            attachBadge();
-            return;
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(bump).catch(bump);
+        } else {
+            bump();
         }
-
-        if (mediaItem.type === 'video') {
-            const video = document.createElement('video');
-            video.controls = true;
-            video.playsInline = true;
-            video.preload = 'metadata';
-            video.setAttribute('aria-label', mediaItem.alt || 'Project video');
-
-            const source = document.createElement('source');
-            source.src = mediaItem.src;
-            source.type = 'video/mp4';
-
-            const showSoon = () => {
-                container.replaceChildren(
-                    makePhotoSoonCard('Video', `Add ${fileNameFromPath(mediaItem.src)} to /images`)
-                );
-                attachBadge();
-            };
-
-            source.addEventListener('error', showSoon);
-            video.addEventListener('error', showSoon);
-            video.appendChild(source);
-            container.appendChild(video);
-            attachBadge();
-            return;
+        if (document.readyState === 'complete') {
+            bump();
+        } else {
+            window.addEventListener('load', bump, { once: true });
         }
+        const img = new Image();
+        img.onload = bump;
+        img.onerror = bump;
+        img.src = DATA.profile.photo;
 
-        const img = document.createElement('img');
-        img.alt = mediaItem.alt || 'Project preview';
-        img.loading = 'lazy';
-        let triedFallback = false;
-
-        img.addEventListener('error', () => {
-            if (!triedFallback && mediaItem.fallback) {
-                triedFallback = true;
-                img.src = mediaItem.fallback;
-                return;
+        loadTimer = window.setTimeout(() => {
+            if (!started && introActive) {
+                started = true;
+                setLoadProgress(1);
+                beginOpenAnimation();
             }
-            container.replaceChildren(
-                makePhotoSoonCard('Snapshot', `Add ${fileNameFromPath(mediaItem.src)} to /images`)
-            );
-            attachBadge();
-        });
-
-        img.src = mediaItem.src;
-        container.appendChild(img);
-        attachBadge();
+        }, 900);
     }
 
-    function appendProjectLinks(container, links, includeCaseBtn, onCaseOpen) {
+    function replayOpening() {
+        if (prefersReducedMotion) return;
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        stopIntroTimers();
+        setLoadProgress(0.3);
+        root.setAttribute('data-intro', 'loading');
+        introActive = true;
+        resetFps();
+        loadTimer = window.setTimeout(() => {
+            setLoadProgress(1);
+            if (introActive) beginOpenAnimation();
+        }, 260);
+    }
+
+    skipBtn?.addEventListener('click', finishIntro);
+    replayIntroBtn?.addEventListener('click', replayOpening);
+    fpsReplayBtn?.addEventListener('click', replayOpening);
+
+    document.addEventListener('visibilitychange', () => {
+        if (!introActive) return;
+        if (document.hidden) {
+            introPaused = true;
+            if (introRaf) {
+                window.cancelAnimationFrame(introRaf);
+                introRaf = 0;
+            }
+        } else {
+            introPaused = false;
+            introLastNow = 0;
+            fpsLastTs = 0;
+            introRaf = window.requestAnimationFrame(tickIntro);
+        }
+    });
+
+    if (root.getAttribute('data-intro') === 'loading') {
+        startIntro();
+    } else {
+        setLoadProgress(1);
+    }
+
+    /* ----------------------------------------------------------------------
+       2. Build Flip Book Pages from data.js
+       Pages: photo & intro, 1 per project, semester track, skills,
+              achievements, contact
+       ---------------------------------------------------------------------- */
+    function buildBookPages() {
+        const pages = [];
+
+        // Page 1: Photo & intro
+        pages.push({
+            label: 'Intro',
+            image: DATA.profile.photo,
+            imageAlt: DATA.profile.name,
+            isPortrait: true,
+            title: DATA.profile.name,
+            text: `${DATA.profile.degree}, ${DATA.profile.college}, graduating ${DATA.profile.graduation}.`,
+            target: '#about',
+        });
+
+        // One page per project
+        DATA.projects.forEach((p) => {
+            pages.push({
+                label: `Project ${p.number}`,
+                image: p.image,
+                imageAlt: p.imageAlt,
+                title: p.title,
+                text: `${p.shortSummary} ${p.result}`,
+                target: `#project-${p.id}`,
+            });
+        });
+
+        // Semester track page
+        pages.push({
+            label: 'Journey',
+            title: 'My B.Tech Journey',
+            list: [
+                'Sem 1–2: Done',
+                'Sem 3: You are here',
+                'Sem 4: Starting next',
+                'Sem 5–8: Graduation 2029',
+            ],
+            target: '#about-journey',
+        });
+
+        // Skills page
+        pages.push({
+            label: 'Skills',
+            title: 'Toolkit',
+            list: DATA.skills.map((s) => `${s.group}: ${s.items.join(', ')}`),
+            target: '#skills',
+        });
+
+        // Achievements page
+        pages.push({
+            label: 'Awards',
+            title: 'Achievements',
+            list: DATA.achievements.map((a) => `${a.title} — ${a.detail}`),
+            target: '#achievements',
+        });
+
+        // Contact page
+        pages.push({
+            label: 'Contact',
+            title: "Let's connect",
+            list: [
+                'github.com/omcodes16',
+                'linkedin.com/in/omgirigoswami',
+                DATA.profile.email,
+            ],
+            target: '#contact',
+        });
+
+        return pages;
+    }
+
+    const bookPages = buildBookPages();
+    let currentPageIdx = 0;
+    let isFlipping = false;
+
+    const flipbook = document.getElementById('flipbook');
+    const flipPageCurrent = document.getElementById('flip-page-current');
+    const flipLeaf = document.getElementById('flip-leaf');
+    const flipLeafFront = document.getElementById('flip-leaf-front');
+    const flipLeafBack = document.getElementById('flip-leaf-back');
+    const bookPrevBtn = document.getElementById('book-prev');
+    const bookNextBtn = document.getElementById('book-next');
+    const cornerPrev = document.getElementById('corner-prev');
+    const cornerNext = document.getElementById('corner-next');
+    const bookCounter = document.getElementById('book-counter');
+
+    function populatePage(container, idx) {
+        const page = bookPages[idx];
+        if (!container || !page) return;
         container.replaceChildren();
-        if (includeCaseBtn && onCaseOpen) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'paper-btn btn-black btn-small';
-            btn.textContent = 'View details →';
-            btn.addEventListener('click', onCaseOpen);
-            container.appendChild(btn);
+
+        const meta = el('div', 'page-meta');
+        meta.appendChild(el('span', '', page.label));
+        meta.appendChild(el('span', '', `${idx + 1} / ${bookPages.length}`));
+        container.appendChild(meta);
+
+        if (page.image) {
+            const media = el('div', page.isPortrait ? 'page-media page-media-portrait' : 'page-media');
+            const img = document.createElement('img');
+            img.src = page.image;
+            img.alt = page.imageAlt || page.title;
+            img.draggable = false;
+            media.appendChild(img);
+            container.appendChild(media);
         }
 
-        if (!links) return;
-        const linkDefs = [
-            { key: 'live', label: 'Live Demo ↗', cls: 'paper-btn btn-orange btn-small' },
-            { key: 'repo', label: 'GitHub ↗', cls: 'text-link' },
-            { key: 'proof', label: 'Award Proof ↗', cls: 'text-link' },
-        ];
-        linkDefs.forEach((def) => {
-            const url = (links[def.key] || '').trim();
-            if (!url) return; // Empty link: hide the button
-            const a = document.createElement('a');
-            a.href = url;
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
-            a.className = includeCaseBtn && def.key === 'live' ? 'text-link' : def.cls;
-            a.textContent = def.label;
-            container.appendChild(a);
-        });
+        container.appendChild(el('h3', 'page-title', page.title));
+
+        if (page.text) {
+            container.appendChild(el('p', 'page-text', page.text));
+        }
+
+        if (page.list) {
+            const ul = el('ul', 'page-list');
+            page.list.forEach((item) => ul.appendChild(el('li', '', item)));
+            container.appendChild(ul);
+        }
+
+        const link = el('a', 'page-readmore', 'Read more');
+        link.href = page.target;
+        container.appendChild(link);
     }
 
+    function updateBookControls() {
+        if (bookCounter) bookCounter.textContent = `${currentPageIdx + 1} / ${bookPages.length}`;
+        if (bookPrevBtn) bookPrevBtn.disabled = currentPageIdx === 0;
+        if (bookNextBtn) bookNextBtn.disabled = currentPageIdx === bookPages.length - 1;
+    }
+
+    function goToPage(targetIdx) {
+        if (isFlipping) return;
+        const clamped = Math.max(0, Math.min(bookPages.length - 1, targetIdx));
+        if (clamped === currentPageIdx) return;
+
+        if (prefersReducedMotion || !flipLeaf || !flipLeafFront || !flipLeafBack) {
+            currentPageIdx = clamped;
+            populatePage(flipPageCurrent, currentPageIdx);
+            updateBookControls();
+            return;
+        }
+
+        const forward = clamped > currentPageIdx;
+        isFlipping = true;
+
+        populatePage(flipLeafFront, currentPageIdx);
+        flipLeafBack.replaceChildren(el('span', '', bookPages[clamped].label));
+
+        if (forward) {
+            populatePage(flipPageCurrent, clamped);
+            flipLeaf.className = 'flip-leaf is-next';
+        } else {
+            populatePage(flipPageCurrent, clamped);
+            flipLeaf.className = 'flip-leaf is-prev';
+        }
+
+        void flipLeaf.offsetWidth;
+        flipLeaf.classList.add('is-animating');
+
+        window.setTimeout(() => {
+            currentPageIdx = clamped;
+            flipLeaf.className = 'flip-leaf';
+            updateBookControls();
+            isFlipping = false;
+        }, 380);
+    }
+
+    populatePage(flipPageCurrent, 0);
+    updateBookControls();
+
+    bookPrevBtn?.addEventListener('click', () => goToPage(currentPageIdx - 1));
+    bookNextBtn?.addEventListener('click', () => goToPage(currentPageIdx + 1));
+    cornerPrev?.addEventListener('click', () => goToPage(currentPageIdx - 1));
+    cornerNext?.addEventListener('click', () => goToPage(currentPageIdx + 1));
+
+    // Keyboard navigation when flip book is focused
+    flipbook?.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            goToPage(currentPageIdx + 1);
+        } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            goToPage(currentPageIdx - 1);
+        }
+    });
+
+    // Horizontal swipe / drag only (vertical swipe & mouse wheel continue scrolling the page!)
+    const viewport = document.getElementById('flipbook-viewport');
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let trackingDrag = false;
+    let lockedHorizontal = false;
+
+    viewport?.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('a, button')) return;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        trackingDrag = true;
+        lockedHorizontal = false;
+    });
+
+    viewport?.addEventListener('pointermove', (e) => {
+        if (!trackingDrag) return;
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        if (!lockedHorizontal && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            lockedHorizontal = true;
+        }
+    });
+
+    const finishDrag = (e) => {
+        if (!trackingDrag) return;
+        trackingDrag = false;
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        if ((lockedHorizontal || Math.abs(dx) > Math.abs(dy) * 1.2) && Math.abs(dx) >= 42) {
+            if (dx < 0) goToPage(currentPageIdx + 1);
+            else goToPage(currentPageIdx - 1);
+        }
+        lockedHorizontal = false;
+    };
+
+    viewport?.addEventListener('pointerup', finishDrag);
+    viewport?.addEventListener('pointercancel', () => {
+        trackingDrag = false;
+        lockedHorizontal = false;
+    });
+
+    // "Open my work" flips to WeatherGPT (page 2) and scrolls to Projects
+    document.getElementById('open-work-btn')?.addEventListener('click', () => {
+        if (currentPageIdx === 0) goToPage(1);
+        document.getElementById('projects')?.scrollIntoView({
+            behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        });
+    });
+
     /* ----------------------------------------------------------------------
-       Render Projects from data.js
+       3. Render Sections from data.js
        ---------------------------------------------------------------------- */
-    const projectsGrid = document.getElementById('projects-grid');
     function renderProjects() {
-        if (!projectsGrid) return;
-        projectsGrid.replaceChildren();
+        const grid = document.getElementById('projects-grid');
+        if (!grid) return;
+        grid.replaceChildren();
 
-        DATA.projects.forEach((project) => {
-            const card = document.createElement('article');
-            card.className = `paper-card project-card ${project.cardColor || 'card-white'}`;
-            card.id = `project-${project.id}`;
+        DATA.projects.forEach((p) => {
+            const card = el('article', `paper-card project-card ${p.cardColor}`);
+            card.id = `project-${p.id}`;
 
-            const mediaBtn = document.createElement('button');
-            mediaBtn.type = 'button';
-            mediaBtn.className = 'project-media-btn';
-            mediaBtn.setAttribute('aria-label', `Open details for ${project.title}`);
-            const primaryImage = project.images.find((m) => m.type === 'image') || project.images[0];
-            renderMediaInto(
-                mediaBtn,
-                primaryImage,
-                project.badge ? { text: project.badge, color: project.badgeColor } : null
-            );
-            mediaBtn.addEventListener('click', () => openCaseStudy(project.id));
+            const imgBox = el('div', 'project-image');
+            const img = document.createElement('img');
+            img.src = p.image;
+            img.alt = p.imageAlt || p.title;
+            img.loading = 'lazy';
+            imgBox.appendChild(img);
+            card.appendChild(imgBox);
 
-            const body = document.createElement('div');
-            body.className = 'project-body';
+            const head = el('div', 'project-head');
+            head.appendChild(el('h3', '', p.title));
+            head.appendChild(el('span', 'project-num', p.number));
+            card.appendChild(head);
 
-            const idx = document.createElement('span');
-            idx.className = 'project-index';
-            idx.textContent = `${project.number} / ${project.category}`;
-
-            const h3 = document.createElement('h3');
-            h3.textContent = project.title;
-
-            const desc = document.createElement('p');
-            desc.textContent = project.summary;
-
-            const tags = document.createElement('ul');
-            tags.className = 'mini-tags';
-            project.stack.forEach((tech) => {
-                const li = document.createElement('li');
-                li.textContent = tech;
-                tags.appendChild(li);
+            const dl = el('dl', 'project-details');
+            [
+                ['Problem', p.problem],
+                ['My role', p.role],
+                ['Result', p.result],
+            ].forEach(([label, val]) => {
+                const wrap = el('div');
+                wrap.appendChild(el('dt', '', label));
+                wrap.appendChild(el('dd', '', val));
+                dl.appendChild(wrap);
             });
+            card.appendChild(dl);
 
-            const linksRow = document.createElement('div');
-            linksRow.className = 'project-links';
-            appendProjectLinks(linksRow, project.links, true, () => openCaseStudy(project.id));
+            const toolsLabel = el('strong', '', 'Tools');
+            card.appendChild(toolsLabel);
+            const ul = el('ul', 'tag-list');
+            p.tools.forEach((t) => ul.appendChild(el('li', '', t)));
+            card.appendChild(ul);
 
-            body.appendChild(idx);
-            body.appendChild(h3);
-            body.appendChild(desc);
-            body.appendChild(tags);
-            body.appendChild(linksRow);
+            // Links (hide empty links automatically)
+            const linkDefs = [
+                ['live', 'Live Demo', 'paper-btn btn-black btn-sm'],
+                ['repo', 'GitHub', 'paper-btn btn-white btn-sm'],
+                ['proof', 'Proof Post', 'text-link'],
+            ];
+            const validLinks = linkDefs.filter(([k]) => (p.links?.[k] || '').trim().length > 0);
+            if (validLinks.length > 0) {
+                const row = el('div', 'project-links');
+                validLinks.forEach(([k, label, cls]) => {
+                    const a = el('a', cls, label);
+                    a.href = p.links[k];
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    row.appendChild(a);
+                });
+                card.appendChild(row);
+            }
 
-            card.appendChild(mediaBtn);
-            card.appendChild(body);
-            projectsGrid.appendChild(card);
+            grid.appendChild(card);
         });
     }
 
-    /* ----------------------------------------------------------------------
-       Render "My B.Tech Journey" Paper Road from data.js
-       ---------------------------------------------------------------------- */
-    const journeyRoad = document.getElementById('journey-road');
     function renderJourney() {
-        if (!journeyRoad) return;
-        journeyRoad.replaceChildren();
+        const track = document.getElementById('journey-track');
+        if (!track) return;
+        track.replaceChildren();
 
-        DATA.semesters.forEach((item) => {
-            const btn = document.createElement('button');
+        DATA.semesters.forEach((s) => {
+            const btn = el('button', `sem-node sem-${s.status}`);
             btn.type = 'button';
-            btn.className = `sem-node sem-${item.status}`;
             btn.setAttribute('role', 'listitem');
-            btn.setAttribute('aria-label', `${item.sem}: ${item.label}`);
-
-            const title = document.createElement('strong');
-            title.textContent = item.sem;
-
-            const sub = document.createElement('span');
-            sub.textContent = item.label;
-
-            btn.appendChild(title);
-            btn.appendChild(sub);
-            btn.addEventListener('click', () => openSemesterModal(item));
-            journeyRoad.appendChild(btn);
+            btn.appendChild(el('strong', '', s.sem));
+            btn.appendChild(el('span', '', s.label));
+            btn.addEventListener('click', () => openSemesterModal(s));
+            track.appendChild(btn);
         });
 
-        const flag = document.createElement('div');
-        flag.className = 'road-flag';
-        flag.setAttribute('aria-label', 'Graduation year 2029');
-        flag.textContent = '2029 ⚑';
-        journeyRoad.appendChild(flag);
+        track.appendChild(el('div', 'road-flag', '2029'));
+    }
+
+    function renderSkills() {
+        const grid = document.getElementById('skills-grid');
+        if (!grid) return;
+        grid.replaceChildren();
+        DATA.skills.forEach((g) => {
+            const card = el('article', `paper-card ${g.color}`);
+            card.appendChild(el('h3', 'card-title', g.group));
+            const ul = el('ul', 'tag-list');
+            g.items.forEach((i) => ul.appendChild(el('li', '', i)));
+            card.appendChild(ul);
+            grid.appendChild(card);
+        });
+    }
+
+    function renderAchievements() {
+        const grid = document.getElementById('achievements-grid');
+        if (!grid) return;
+        grid.replaceChildren();
+        DATA.achievements.forEach((a) => {
+            const card = el('article', `paper-card ${a.color}`);
+            card.appendChild(el('p', 'project-num', a.num));
+            card.appendChild(el('h3', 'card-title', a.title));
+            card.appendChild(el('p', 'body-copy', a.detail));
+            if ((a.link || '').trim()) {
+                const link = el('a', 'text-link', 'View proof');
+                link.href = a.link;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                card.appendChild(link);
+            }
+            grid.appendChild(card);
+        });
+    }
+
+    function renderCertificates() {
+        const grid = document.getElementById('certs-grid');
+        if (!grid) return;
+        grid.replaceChildren();
+        DATA.certificates.forEach((c) => {
+            const btn = el('button', 'paper-card card-white cert-card lightbox-trigger');
+            btn.type = 'button';
+            btn.setAttribute('data-lightbox-src', c.src);
+            btn.setAttribute('data-lightbox-title', c.title);
+            btn.setAttribute('data-lightbox-meta', c.meta);
+
+            const img = document.createElement('img');
+            img.src = c.src;
+            img.alt = c.title;
+            img.loading = 'lazy';
+            btn.appendChild(img);
+            btn.appendChild(el('h3', '', c.title));
+            btn.appendChild(el('span', '', c.meta));
+            grid.appendChild(btn);
+        });
+    }
+
+    function renderLeadership() {
+        const grid = document.getElementById('leadership-grid');
+        if (!grid) return;
+        grid.replaceChildren();
+        DATA.leadership.forEach((item) => {
+            const card = el('article', `paper-card ${item.color}`);
+            card.appendChild(el('h3', 'card-title', item.title));
+            card.appendChild(el('p', 'body-copy', item.role));
+            grid.appendChild(card);
+        });
     }
 
     /* ----------------------------------------------------------------------
-       Modal System (Case Study, Semester Details, Certificate Lightbox)
+       4. Modals (Semester Highlight/Goal + Lightbox)
        ---------------------------------------------------------------------- */
-    const caseModal = document.getElementById('case-modal');
     const semModal = document.getElementById('sem-modal');
     const lightboxModal = document.getElementById('lightbox-modal');
     let lastFocused = null;
@@ -270,786 +646,209 @@
         modal.querySelector('.modal-close')?.focus?.();
     }
 
-    function closeAllModals() {
-        let closedAny = false;
-        [caseModal, semModal, lightboxModal].forEach((m) => {
+    function closeModals() {
+        let closed = false;
+        [semModal, lightboxModal].forEach((m) => {
             if (m && !m.hidden) {
                 m.hidden = true;
-                closedAny = true;
+                closed = true;
             }
         });
-        if (closedAny) {
+        if (closed) {
             document.body.style.overflow = '';
             lastFocused?.focus?.();
             lastFocused = null;
         }
     }
 
-    document.querySelectorAll('[data-close-modal]').forEach((el) => {
-        el.addEventListener('click', closeAllModals);
+    document.querySelectorAll('[data-close-modal]').forEach((node) => {
+        node.addEventListener('click', closeModals);
     });
 
-    function openCaseStudy(id) {
-        const project = DATA.projects.find((p) => p.id === id);
-        if (!project || !caseModal) return;
-
-        const stageEl = document.getElementById('case-media-stage');
-        const thumbsEl = document.getElementById('case-thumbs');
-        const eyebrowEl = document.getElementById('case-eyebrow');
-        const titleEl = document.getElementById('case-title');
-        const summaryEl = document.getElementById('case-summary');
-        const roleEl = document.getElementById('case-role');
-        const stackEl = document.getElementById('case-stack');
-        const actionsEl = document.getElementById('case-actions');
-
-        if (eyebrowEl) eyebrowEl.textContent = project.badge || project.category;
-        if (titleEl) titleEl.textContent = project.title;
-        if (summaryEl) summaryEl.textContent = project.summary;
-        if (roleEl) roleEl.textContent = `Role: ${project.role}`;
-
-        if (stageEl) {
-            renderMediaInto(stageEl, project.images[0], null);
-        }
-
-        if (thumbsEl) {
-            thumbsEl.replaceChildren();
-            if (project.images.length > 1) {
-                thumbsEl.hidden = false;
-                project.images.forEach((media, idx) => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = `case-thumb-btn${idx === 0 ? ' is-active' : ''}`;
-                    btn.setAttribute('aria-label', `View media ${idx + 1}: ${media.alt}`);
-
-                    if (media.type === 'video') {
-                        btn.textContent = '▶ Video';
-                    } else {
-                        const ti = document.createElement('img');
-                        ti.alt = '';
-                        let usedFb = false;
-                        ti.addEventListener('error', () => {
-                            if (!usedFb && media.fallback) {
-                                usedFb = true;
-                                ti.src = media.fallback;
-                                return;
-                            }
-                            btn.replaceChildren();
-                            btn.textContent = `Img ${idx + 1}`;
-                        });
-                        ti.src = media.src;
-                        btn.appendChild(ti);
-                    }
-
-                    btn.addEventListener('click', () => {
-                        if (stageEl) renderMediaInto(stageEl, media, null);
-                        thumbsEl.querySelectorAll('.case-thumb-btn').forEach((b) => b.classList.remove('is-active'));
-                        btn.classList.add('is-active');
-                    });
-                    thumbsEl.appendChild(btn);
-                });
-            } else {
-                thumbsEl.hidden = true;
-            }
-        }
-
-        if (stackEl) {
-            stackEl.replaceChildren();
-            project.stack.forEach((tech) => {
-                const li = document.createElement('li');
-                li.textContent = tech;
-                stackEl.appendChild(li);
-            });
-        }
-
-        if (actionsEl) {
-            appendProjectLinks(actionsEl, project.links, false, null);
-        }
-
-        openModal(caseModal);
-    }
-
-    function openSemesterModal(item) {
-        if (!semModal) return;
-        const pillEl = document.getElementById('sem-status-pill');
-        const titleEl = document.getElementById('sem-title');
-        const labelEl = document.getElementById('sem-label');
-        const promptTitleEl = document.getElementById('sem-prompt-title');
-        const noteEl = document.getElementById('sem-note');
-
-        if (pillEl) {
-            pillEl.textContent = item.status === 'current' ? 'Active' : item.status;
-            pillEl.style.backgroundColor =
-                item.status === 'completed'
+    function openSemesterModal(s) {
+        const pill = document.getElementById('sem-pill');
+        if (pill) {
+            pill.textContent = s.label;
+            pill.style.backgroundColor =
+                s.status === 'completed'
                     ? '#19B88A'
-                    : item.status === 'current'
+                    : s.status === 'current'
                     ? '#FFD23F'
-                    : item.status === 'next'
+                    : s.status === 'next'
                     ? '#FF5A36'
                     : '#FFFFFF';
-            pillEl.style.color = item.status === 'next' ? '#FFFFFF' : '#111111';
+            pill.style.color = s.status === 'next' ? '#FFFFFF' : '#111111';
         }
-        if (titleEl) titleEl.textContent = item.sem;
-        if (labelEl) labelEl.textContent = item.label;
-        if (promptTitleEl) promptTitleEl.textContent = item.promptTitle;
-        if (noteEl) noteEl.textContent = item.note;
-
+        document.getElementById('sem-title').textContent = s.sem;
+        document.getElementById('sem-label').textContent = s.label;
+        document.getElementById('sem-prompt').textContent = s.promptTitle;
+        document.getElementById('sem-note').textContent = s.note;
         openModal(semModal);
     }
 
-    /* Lightbox triggers for certificates & CodeKumbh proof photos */
-    document.querySelectorAll('.lightbox-trigger').forEach((trigger) => {
-        trigger.addEventListener('click', () => {
-            const src = trigger.getAttribute('data-lightbox-src');
-            const title = trigger.getAttribute('data-lightbox-title') || '';
-            const meta = trigger.getAttribute('data-lightbox-meta') || '';
-            const imgEl = document.getElementById('lightbox-img');
-            const titleEl = document.getElementById('lightbox-title');
-            const metaEl = document.getElementById('lightbox-meta');
-            if (!src || !imgEl) return;
-            imgEl.src = src;
-            imgEl.alt = title;
-            if (titleEl) titleEl.textContent = title;
-            if (metaEl) metaEl.textContent = meta;
-            openModal(lightboxModal);
-        });
+    document.addEventListener('click', (e) => {
+        const trigger = e.target.closest('.lightbox-trigger');
+        if (!trigger) return;
+        const src = trigger.getAttribute('data-lightbox-src');
+        if (!src) return;
+        const img = document.getElementById('lightbox-img');
+        img.src = src;
+        img.alt = trigger.getAttribute('data-lightbox-title') || '';
+        document.getElementById('lightbox-title').textContent = trigger.getAttribute('data-lightbox-title') || '';
+        document.getElementById('lightbox-meta').textContent = trigger.getAttribute('data-lightbox-meta') || '';
+        openModal(lightboxModal);
     });
 
     /* ----------------------------------------------------------------------
-       Under-3s Opening Choreography (pausable rAF, zero layout shift)
-       Laptop: closed center -> 3D 2-page spread -> pop-ups -> slide right + headline
-       Phone:  smaller fitted cover -> open -> fewer shapes -> settle below text
-       Total animation: 2.45 s (< 3 s). Pauses when tab is hidden.
+       5. Bookmark Ribbon & Mobile Progress Bar + Nav
        ---------------------------------------------------------------------- */
-    const INTRO_DURATION_MS = 2450;
-    const PHASE_UNFOLD_MS = 800;
-    const PHASE_SETTLE_MS = 1550;
+    const sections = Array.from(document.querySelectorAll('section[data-section-name]'));
+    const navLinks = Array.from(document.querySelectorAll('.site-nav .nav-link'));
+    const ribbonLabel = document.getElementById('ribbon-label');
+    const ribbonFill = document.getElementById('ribbon-fill');
+    const mobileFill = document.getElementById('mobile-progress-fill');
+    const menuToggle = document.getElementById('menu-toggle');
+    const siteNav = document.getElementById('site-nav');
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const fpsEnabled = urlParams.get('fps') === '1';
-    const fpsHud = document.getElementById('fps-hud');
-    const fpsNowEl = document.getElementById('fps-now');
-    const fpsMinEl = document.getElementById('fps-min');
-    const fpsShapesEl = document.getElementById('fps-shapes');
-    const fpsReplayBtn = document.getElementById('fps-replay');
-
-    let introRafId = 0;
-    let loadSafetyTimer = 0;
-    let loadDelayTimer = 0;
-    let isIntroActive = false;
-    let isIntroPaused = false;
-    let introElapsed = 0;
-    let introLastNow = 0;
-    let currentPhase = root.getAttribute('data-intro') || 'ready';
-
-    // FPS tracking state (active during intro when measuring or ?fps=1)
-    let fpsLastTs = 0;
-    let fpsFrames = 0;
-    let fpsWindowMs = 0;
-    let fpsLowest = Infinity;
-    let fpsLastReadout = 0;
-    let slowFrameStreak = 0;
-    let lowPerfTriggered = false;
-
-    function getActiveShapeCount() {
-        const phone = window.innerWidth <= 980;
-        if (lowPerfTriggered) return 3;
-        return phone ? 4 : 6;
-    }
-
-    function updateFpsHud(nowVal, minVal) {
-        if (!fpsEnabled || !fpsHud) return;
-        if (typeof nowVal === 'number' && fpsNowEl) {
-            fpsNowEl.textContent = String(Math.round(nowVal));
-        }
-        if (fpsMinEl) {
-            fpsMinEl.textContent = Number.isFinite(minVal) ? String(Math.round(minVal)) : '--';
-        }
-        if (fpsShapesEl) {
-            const count = getActiveShapeCount();
-            fpsShapesEl.textContent = lowPerfTriggered ? `${count} shapes (auto)` : `${count} shapes`;
-        }
-    }
-
-    function resetFpsStats() {
-        fpsLastTs = 0;
-        fpsFrames = 0;
-        fpsWindowMs = 0;
-        fpsLowest = Infinity;
-        fpsLastReadout = 0;
-        slowFrameStreak = 0;
-        updateFpsHud(null, Infinity);
-        if (fpsNowEl) fpsNowEl.textContent = '--';
-    }
-
-    function triggerLowPerfMode() {
-        if (lowPerfTriggered) return;
-        lowPerfTriggered = true;
-        root.setAttribute('data-perf', 'low');
-        updateFpsHud(fpsLastReadout || undefined, fpsLowest);
-    }
-
-    // Proactive check for constrained hardware
-    if (
-        (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
-        (navigator.deviceMemory && navigator.deviceMemory <= 2)
-    ) {
-        triggerLowPerfMode();
-    }
-
-    if (fpsEnabled && fpsHud) {
-        fpsHud.hidden = false;
-        root.setAttribute('data-fps', '1');
-        updateFpsHud(null, Infinity);
-        if (prefersReducedMotion && fpsShapesEl) {
-            fpsShapesEl.textContent = 'reduced motion';
-        }
-    }
-
-    function measureIntroOffsets() {
-        if (!bookMover) return;
-        const prevTransition = bookMover.style.transition;
-        bookMover.style.transition = 'none';
-        root.style.setProperty('--intro-dx', '0px');
-        root.style.setProperty('--intro-dy', '0px');
-        root.style.setProperty('--intro-scale', '1');
-        root.style.setProperty('--intro-open-scale', '1');
-        root.style.setProperty('--intro-open-shift', '0px');
-
-        const rect = bookMover.getBoundingClientRect();
-        const isPhone = window.innerWidth <= 980;
-        const targetX = window.innerWidth * 0.5;
-        const targetY = window.innerHeight * (isPhone ? 0.44 : 0.46);
-        const currentCenterX = rect.left + rect.width * 0.5;
-        const currentCenterY = rect.top + rect.height * 0.5;
-
-        const dx = Math.round(targetX - currentCenterX);
-        const dy = Math.round(targetY - currentCenterY);
-
-        // Laptop: generous center presence. Phone: smaller single-cover fitted cleanly inside viewport
-        const closedScale = isPhone
-            ? Math.min(0.92, (window.innerWidth - 52) / Math.max(120, rect.width))
-            : Math.min(1.08, Math.max(0.96, window.innerWidth / 1280));
-        // When opened into a two-page spread, fit cleanly inside phone viewport with zero sideways scroll
-        const openScale = isPhone
-            ? Math.min(0.86, (window.innerWidth - 36) / Math.max(240, rect.width * 2))
-            : closedScale;
-
-        root.style.setProperty('--intro-dx', `${dx}px`);
-        root.style.setProperty('--intro-dy', `${dy}px`);
-        root.style.setProperty('--intro-scale', closedScale.toFixed(3));
-        root.style.setProperty('--intro-open-scale', openScale.toFixed(3));
-        root.style.setProperty('--intro-open-shift', '0px');
-
-        void bookMover.offsetHeight;
-        bookMover.style.transition = prevTransition;
-    }
-
-    function clearIntroTimers() {
-        if (introRafId) {
-            window.cancelAnimationFrame(introRafId);
-            introRafId = 0;
-        }
-        if (loadSafetyTimer) {
-            window.clearTimeout(loadSafetyTimer);
-            loadSafetyTimer = 0;
-        }
-        if (loadDelayTimer) {
-            window.clearTimeout(loadDelayTimer);
-            loadDelayTimer = 0;
-        }
-    }
-
-    function setProgress(ratio) {
-        const clamped = Math.max(0, Math.min(1, ratio));
-        if (bookmarkFill) bookmarkFill.style.transform = `scaleY(${clamped.toFixed(3)})`;
-        if (bookmarkPct) bookmarkPct.textContent = `${Math.round(clamped * 100)}%`;
-    }
-
-    function markSeen() {
-        try {
-            localStorage.setItem(STORAGE_KEY, '1');
-        } catch (e) {
-            // Ignore private browsing errors
-        }
-    }
-
-    function setIntroPhase(phase) {
-        if (currentPhase === phase) return;
-        currentPhase = phase;
-        root.setAttribute('data-intro', phase);
-    }
-
-    function finishIntro() {
-        clearIntroTimers();
-        isIntroActive = false;
-        isIntroPaused = false;
-        root.removeAttribute('data-intro-paused');
-        setProgress(1);
-        setIntroPhase('ready');
-        updateFpsHud(fpsLastReadout || undefined, fpsLowest);
-        markSeen();
-    }
-
-    function sampleFps(now) {
-        if (!fpsLastTs) {
-            fpsLastTs = now;
-            return;
-        }
-        const dt = now - fpsLastTs;
-        fpsLastTs = now;
-        if (dt <= 0 || dt > 120) return; // Ignore warmup / tab resume spikes
-
-        fpsFrames += 1;
-        fpsWindowMs += dt;
-
-        // Detect slow frames adaptively to reduce pop-up shapes
-        if (dt > 28) {
-            slowFrameStreak += 1;
-            if (slowFrameStreak >= 4) triggerLowPerfMode();
-        } else {
-            slowFrameStreak = Math.max(0, slowFrameStreak - 1);
-        }
-
-        if (fpsWindowMs >= 160) {
-            const fps = (fpsFrames * 1000) / fpsWindowMs;
-            fpsLastReadout = fps;
-            if (fps < fpsLowest) fpsLowest = fps;
-            if (fps < 42) triggerLowPerfMode();
-            updateFpsHud(fps, fpsLowest);
-            fpsFrames = 0;
-            fpsWindowMs = 0;
-        }
-    }
-
-    function tickIntro(now) {
-        if (!isIntroActive || isIntroPaused) return;
-
-        sampleFps(now);
-
-        if (!introLastNow) {
-            introLastNow = now;
-        }
-        const delta = Math.min(50, Math.max(0, now - introLastNow));
-        introLastNow = now;
-        introElapsed += delta;
-
-        if (introElapsed >= INTRO_DURATION_MS) {
-            finishIntro();
-            return;
-        }
-        if (introElapsed >= PHASE_SETTLE_MS) {
-            setIntroPhase('settling');
-        } else if (introElapsed >= PHASE_UNFOLD_MS) {
-            setIntroPhase('unfolding');
-        } else {
-            setIntroPhase('opening');
-        }
-
-        introRafId = window.requestAnimationFrame(tickIntro);
-    }
-
-    function trackRealLoadingProgress(onDone) {
-        const criticalAssets = ['./om-profile.jpg', './jec-resolve-app.png', './robo-close-up.png'];
-        const totalTasks = criticalAssets.length + 2;
-        let completed = 0;
-        let finished = false;
-
-        const bump = () => {
-            if (finished) return;
-            completed += 1;
-            setProgress(completed / totalTasks);
-            if (completed >= totalTasks) {
-                finished = true;
-                onDone();
-            }
-        };
-
-        setProgress(0.1);
-        if (document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(bump).catch(bump);
-        } else {
-            bump();
-        }
-        if (document.readyState === 'complete') {
-            bump();
-        } else {
-            window.addEventListener('load', bump, { once: true });
-        }
-        criticalAssets.forEach((src) => {
-            const img = new Image();
-            img.onload = bump;
-            img.onerror = bump;
-            img.src = src;
-        });
-
-        loadSafetyTimer = window.setTimeout(() => {
-            if (!finished) {
-                finished = true;
-                setProgress(1);
-                onDone();
-            }
-        }, 1200);
-    }
-
-    function runOpeningTimeline() {
-        clearIntroTimers();
-        isIntroActive = true;
-        isIntroPaused = Boolean(document.hidden);
-        introElapsed = 0;
-        introLastNow = 0;
-        resetFpsStats();
-        setIntroPhase('opening');
-
-        if (isIntroPaused) {
-            root.setAttribute('data-intro-paused', 'true');
-            return;
-        }
-        root.removeAttribute('data-intro-paused');
-        introRafId = window.requestAnimationFrame(tickIntro);
-    }
-
-    function startIntroFlow() {
-        if (prefersReducedMotion) {
-            finishIntro();
-            return;
-        }
-        isIntroActive = true;
-        setIntroPhase('loading');
-        measureIntroOffsets();
-        trackRealLoadingProgress(() => {
-            loadDelayTimer = window.setTimeout(() => {
-                if (isIntroActive && !document.hidden) runOpeningTimeline();
-                else if (isIntroActive && document.hidden) {
-                    isIntroPaused = true;
-                    root.setAttribute('data-intro-paused', 'true');
-                    introElapsed = 0;
-                    currentPhase = 'opening';
-                }
-            }, 140);
-        });
-    }
-
-    // Pause opening animation & FPS sampling when the tab is hidden
-    document.addEventListener('visibilitychange', () => {
-        if (!isIntroActive) return;
-        if (document.hidden) {
-            isIntroPaused = true;
-            root.setAttribute('data-intro-paused', 'true');
-            if (introRafId) {
-                window.cancelAnimationFrame(introRafId);
-                introRafId = 0;
-            }
-        } else {
-            isIntroPaused = false;
-            root.removeAttribute('data-intro-paused');
-            introLastNow = 0;
-            fpsLastTs = 0;
-            if (currentPhase === 'loading') {
-                runOpeningTimeline();
-            } else {
-                introRafId = window.requestAnimationFrame(tickIntro);
-            }
-        }
-    });
-
-    /* ----------------------------------------------------------------------
-       Orange Bookmark Ribbon + Mobile Scroll Progress + Active Nav Highlight
-       ---------------------------------------------------------------------- */
-    const trackedSections = Array.from(document.querySelectorAll('section[data-section-name]'));
-    const navLinks = Array.from(document.querySelectorAll('.site-nav .nav-tab'));
-    let scrollTicking = false;
-
+    let ticking = false;
     function updateScrollUI() {
-        scrollTicking = false;
-        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        const progress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+        ticking = false;
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const pct = Math.max(0, Math.min(1, window.scrollY / max));
+        if (ribbonFill) ribbonFill.style.transform = `scaleY(${pct.toFixed(3)})`;
+        if (mobileFill) mobileFill.style.transform = `scaleX(${pct.toFixed(3)})`;
 
-        if (ribbonFill) ribbonFill.style.transform = `scaleY(${progress.toFixed(3)})`;
-        if (mobileFill) mobileFill.style.transform = `scaleX(${progress.toFixed(3)})`;
-
-        const probeY = window.scrollY + window.innerHeight * 0.32;
-        let current = trackedSections[0];
-        for (const sec of trackedSections) {
-            if (sec.offsetTop <= probeY) current = sec;
+        const probe = window.scrollY + window.innerHeight * 0.3;
+        let current = sections[0];
+        for (const sec of sections) {
+            if (sec.offsetTop <= probe) current = sec;
         }
-
         if (current) {
-            const name = current.getAttribute('data-section-name') || 'Home';
-            if (ribbonLabel) ribbonLabel.textContent = name;
-            const currentId = current.id ? `#${current.id}` : '';
-            navLinks.forEach((link) => {
-                link.classList.toggle('is-active', link.getAttribute('href') === currentId);
-            });
+            if (ribbonLabel) ribbonLabel.textContent = current.getAttribute('data-section-name') || 'Home';
+            const id = current.id ? `#${current.id}` : '';
+            navLinks.forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === id));
         }
     }
 
     window.addEventListener(
         'scroll',
         () => {
-            if (!scrollTicking) {
-                scrollTicking = true;
+            if (!ticking) {
+                ticking = true;
                 window.requestAnimationFrame(updateScrollUI);
             }
         },
         { passive: true }
     );
 
-    /* ----------------------------------------------------------------------
-       Mouse Tilt, Draggable Stickers, Page Turn, Strip Jump, Nav & Contact
-       ---------------------------------------------------------------------- */
-    if (finePointer && !prefersReducedMotion && bookTilt) {
-        const baseX = 11;
-        const baseY = -9;
-        let targetX = baseX;
-        let targetY = baseY;
-        let currentX = baseX;
-        let currentY = baseY;
-        let rafId = 0;
-
-        const animateTilt = () => {
-            currentX += (targetX - currentX) * 0.1;
-            currentY += (targetY - currentY) * 0.1;
-            root.style.setProperty('--tilt-x', `${currentX.toFixed(2)}deg`);
-            root.style.setProperty('--tilt-y', `${currentY.toFixed(2)}deg`);
-            if (Math.abs(targetX - currentX) > 0.03 || Math.abs(targetY - currentY) > 0.03) {
-                rafId = window.requestAnimationFrame(animateTilt);
-            } else {
-                rafId = 0;
-            }
-        };
-
-        const hero = document.getElementById('home');
-        hero?.addEventListener('pointermove', (e) => {
-            if (root.getAttribute('data-intro') !== 'ready') return;
-            targetX = baseX - (e.clientY / window.innerHeight - 0.5) * 11;
-            targetY = baseY + (e.clientX / window.innerWidth - 0.5) * 13;
-            if (!rafId) rafId = window.requestAnimationFrame(animateTilt);
-        });
-        hero?.addEventListener('pointerleave', () => {
-            targetX = baseX;
-            targetY = baseY;
-            if (!rafId) rafId = window.requestAnimationFrame(animateTilt);
-        });
-    }
-
-    document.querySelectorAll('.drag-sticker').forEach((sticker) => {
-        let startX = 0;
-        let startY = 0;
-        let offsetX = 0;
-        let offsetY = 0;
-        let dragging = false;
-
-        sticker.addEventListener('pointerdown', (e) => {
-            if (root.getAttribute('data-intro') !== 'ready') return;
-            dragging = true;
-            startX = e.clientX - offsetX;
-            startY = e.clientY - offsetY;
-            sticker.classList.add('is-dragging');
-            sticker.setPointerCapture?.(e.pointerId);
-        });
-        sticker.addEventListener('pointermove', (e) => {
-            if (!dragging) return;
-            offsetX = e.clientX - startX;
-            offsetY = e.clientY - startY;
-            sticker.style.setProperty('--sx', `${Math.round(offsetX)}px`);
-            sticker.style.setProperty('--sy', `${Math.round(offsetY)}px`);
-        });
-        const endDrag = (e) => {
-            if (!dragging) return;
-            dragging = false;
-            sticker.classList.remove('is-dragging');
-            sticker.releasePointerCapture?.(e.pointerId);
-        };
-        sticker.addEventListener('pointerup', endDrag);
-        sticker.addEventListener('pointercancel', endDrag);
-    });
-
-    openWorkBtn?.addEventListener('click', () => {
-        const projects = document.getElementById('projects');
-        if (!projects) return;
-        if (prefersReducedMotion || !turnLeaf) {
-            projects.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
-            return;
-        }
-        turnLeaf.classList.add('is-turning');
-        window.setTimeout(() => {
-            projects.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 400);
-    });
-
-    replayTurnBtn?.addEventListener('click', () => {
-        window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
-        window.setTimeout(() => turnLeaf?.classList.remove('is-turning'), 260);
-    });
-
-    document.querySelectorAll('.strip-item[data-jump]').forEach((item) => {
-        item.addEventListener('click', (e) => {
-            const targetId = item.getAttribute('data-jump');
-            const target = targetId ? document.getElementById(targetId) : null;
-            if (!target) return;
-            e.preventDefault();
-            target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
-            target.classList.add('is-spotlight');
-            window.setTimeout(() => target.classList.remove('is-spotlight'), 1200);
-        });
-    });
-
     menuToggle?.addEventListener('click', () => {
-        const isOpen = siteNav?.classList.toggle('is-open');
-        menuToggle.setAttribute('aria-expanded', String(Boolean(isOpen)));
+        const open = siteNav?.classList.toggle('is-open');
+        menuToggle.setAttribute('aria-expanded', String(Boolean(open)));
     });
 
-    navLinks.forEach((link) => {
-        link.addEventListener('click', () => {
+    navLinks.forEach((a) => {
+        a.addEventListener('click', () => {
             siteNav?.classList.remove('is-open');
             menuToggle?.setAttribute('aria-expanded', 'false');
         });
     });
 
-    let replayStepTimer = 0;
-    function triggerReplay() {
-        if (prefersReducedMotion) return;
-        clearIntroTimers();
-        if (replayStepTimer) {
-            window.clearInterval(replayStepTimer);
-            replayStepTimer = 0;
-        }
-        window.scrollTo({ top: 0, behavior: 'auto' });
-        turnLeaf?.classList.remove('is-turning');
-        setProgress(0);
-        resetFpsStats();
-        isIntroActive = true;
-        isIntroPaused = false;
-        root.removeAttribute('data-intro-paused');
-        setIntroPhase('loading');
-        window.requestAnimationFrame(() => {
-            measureIntroOffsets();
-            let p = 0.3;
-            setProgress(p);
-            replayStepTimer = window.setInterval(() => {
-                p += 0.35;
-                setProgress(p);
-                if (p >= 1) {
-                    window.clearInterval(replayStepTimer);
-                    replayStepTimer = 0;
-                }
-            }, 70);
-            loadDelayTimer = window.setTimeout(() => {
-                if (replayStepTimer) {
-                    window.clearInterval(replayStepTimer);
-                    replayStepTimer = 0;
-                }
-                setProgress(1);
-                if (isIntroActive) runOpeningTimeline();
-            }, 290);
-        });
-    }
-
-    skipBtn?.addEventListener('click', () => {
-        if (replayStepTimer) {
-            window.clearInterval(replayStepTimer);
-            replayStepTimer = 0;
-        }
-        finishIntro();
-    });
-    replayBtn?.addEventListener('click', triggerReplay);
-    fpsReplayBtn?.addEventListener('click', triggerReplay);
-
     window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-            if (isIntroActive) finishIntro();
-            closeAllModals();
-            if (siteNav?.classList.contains('is-open')) {
-                siteNav.classList.remove('is-open');
-                menuToggle?.setAttribute('aria-expanded', 'false');
-            }
+            if (introActive) finishIntro();
+            closeModals();
+            siteNav?.classList.remove('is-open');
+            menuToggle?.setAttribute('aria-expanded', 'false');
         }
     });
 
-    window.addEventListener('resize', () => {
-        if (isIntroActive) measureIntroOffsets();
-        updateScrollUI();
-    });
-
-    function copyText(text, onSuccess) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(onSuccess).catch(() => fallbackCopy(text, onSuccess));
-        } else {
-            fallbackCopy(text, onSuccess);
-        }
-    }
-
-    function fallbackCopy(text, onSuccess) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-            document.execCommand('copy');
-            onSuccess();
-        } catch (err) {
-            // Ignore
-        }
-        document.body.removeChild(ta);
-    }
-
+    /* ----------------------------------------------------------------------
+       6. Contact Form (Web3Forms + honest mailto/copy fallback)
+       ---------------------------------------------------------------------- */
+    const form = document.getElementById('contact-form');
+    const status = document.getElementById('form-status');
+    const keyInput = document.getElementById('web3forms-key');
     const copyEmailBtn = document.getElementById('copy-email-btn');
+
+    if (keyInput && DATA.profile.web3formsAccessKey) {
+        keyInput.value = DATA.profile.web3formsAccessKey;
+    }
+
+    function copyText(text, done) {
+        if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(() => {});
+        }
+    }
+
     copyEmailBtn?.addEventListener('click', () => {
-        copyText(CONTACT_EMAIL, () => {
-            copyEmailBtn.textContent = 'Copied!';
+        copyText(DATA.profile.email, () => {
+            copyEmailBtn.textContent = 'Copied';
             copyEmailBtn.classList.add('is-copied');
             window.setTimeout(() => {
-                copyEmailBtn.textContent = 'Copy email';
+                copyEmailBtn.textContent = 'Copy';
                 copyEmailBtn.classList.remove('is-copied');
             }, 1800);
         });
     });
 
-    contactForm?.addEventListener('submit', (e) => {
+    form?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!contactForm.checkValidity()) {
-            contactForm.reportValidity();
+        if (!form.checkValidity()) {
+            form.reportValidity();
             return;
         }
-        const name = document.getElementById('contact-name')?.value?.trim() || 'Visitor';
-        const email = document.getElementById('contact-email')?.value?.trim() || '';
-        const message = document.getElementById('contact-message')?.value?.trim() || '';
-        const subject = `Portfolio message from ${name}`;
-        const body = `Hi Om,\n\n${message}\n\n— ${name}\nReply to: ${email}`;
-        window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
-        if (formStatus) {
-            formStatus.replaceChildren();
-            const text = document.createElement('span');
-            text.textContent = `Opening your email app to send to ${CONTACT_EMAIL}. No app? `;
-            const copyMsgBtn = document.createElement('button');
-            copyMsgBtn.type = 'button';
-            copyMsgBtn.className = 'copy-chip';
-            copyMsgBtn.textContent = 'Copy message';
-            copyMsgBtn.addEventListener('click', () => {
-                copyText(`${subject}\n\n${body}`, () => {
-                    copyMsgBtn.textContent = 'Copied!';
-                    copyMsgBtn.classList.add('is-copied');
+        const name = document.getElementById('contact-name').value.trim();
+        const email = document.getElementById('contact-email').value.trim();
+        const message = document.getElementById('contact-message').value.trim();
+        const accessKey = (DATA.profile.web3formsAccessKey || '').trim();
+
+        if (accessKey) {
+            status.textContent = 'Sending…';
+            try {
+                const res = await fetch('https://api.web3forms.com/submit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({
+                        access_key: accessKey,
+                        subject: `Portfolio message from ${name}`,
+                        name,
+                        email,
+                        message,
+                    }),
                 });
-            });
-            formStatus.appendChild(text);
-            formStatus.appendChild(copyMsgBtn);
+                const json = await res.json();
+                if (res.ok && json.success) {
+                    status.textContent = 'Message sent! Thank you.';
+                    form.reset();
+                } else {
+                    status.textContent = json.message || 'Could not send message. Please email directly.';
+                }
+            } catch (err) {
+                status.textContent = 'Network error. Please email directly at ' + DATA.profile.email;
+            }
+            return;
         }
+
+        // Honest fallback until Web3Forms key is added in data.js
+        const mailto = `mailto:${DATA.profile.email}?subject=${encodeURIComponent(
+            `Portfolio message from ${name}`
+        )}&body=${encodeURIComponent(`Hi Om,\n\n${message}\n\n— ${name} (${email})`)}`;
+        window.location.href = mailto;
+
+        status.replaceChildren(
+            el('span', '', `Add your Web3Forms key in data.js to send inline. Opened email draft to ${DATA.profile.email}.`)
+        );
     });
 
     /* ----------------------------------------------------------------------
-       Initialize
+       Init
        ---------------------------------------------------------------------- */
     renderProjects();
     renderJourney();
+    renderSkills();
+    renderAchievements();
+    renderCertificates();
+    renderLeadership();
     updateScrollUI();
-
-    if (root.getAttribute('data-intro') === 'loading') {
-        startIntroFlow();
-    } else {
-        setProgress(1);
-    }
 })();

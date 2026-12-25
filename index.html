@@ -4,18 +4,18 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Om Giri Goswami | B.Tech CSE · Pop-Up Portfolio</title>
+    <title>Om Giri Goswami | B.Tech CSE Portfolio</title>
     <meta name="description"
         content="Portfolio of Om Giri Goswami — B.Tech CSE student at JEC Jabalpur, building web apps, AI tools and robots." />
     <meta name="theme-color" content="#2B3BD6" />
-    <meta property="og:title" content="Om Giri Goswami | Handmade Pop-Up Portfolio" />
+    <meta property="og:title" content="Om Giri Goswami | B.Tech CSE Portfolio" />
     <meta property="og:description" content="B.Tech CSE student at JEC Jabalpur, building web apps, AI tools and robots." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="./website-ui.png" />
+    <meta property="og:image" content="./images/profile.jpg" />
 
-    <!-- Inline cut-paper favicon -->
+    <!-- Inline flat cut-paper favicon -->
     <link rel="icon" type="image/svg+xml"
-        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%232B3BD6'/%3E%3Crect x='14' y='10' width='36' height='44' rx='4' fill='%23FFD23F' stroke='%23FFFFFF' stroke-width='4'/%3E%3Crect x='14' y='10' width='8' height='44' rx='2' fill='%23111111'/%3E%3Ccircle cx='35' cy='30' r='8' fill='%23FF5A36'/%3E%3C/svg%3E" />
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%232B3BD6'/%3E%3Crect x='14' y='10' width='36' height='44' rx='4' fill='%23FFD23F' stroke='%23FFFFFF' stroke-width='4'/%3E%3Crect x='14' y='10' width='8' height='44' rx='2' fill='%23111111'/%3E%3Crect x='28' y='24' width='14' height='14' fill='%23FF5A36'/%3E%3C/svg%3E" />
 
     <!-- Fonts: Bricolage Grotesque (main) & Caveat (handwritten) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -26,7 +26,7 @@
 
     <link rel="stylesheet" href="./style.css" />
 
-    <!-- Decide intro state before first paint so repeat visits / reduced motion never flash -->
+    <!-- Pre-paint check: skip intro cleanly on repeat visits or reduced motion -->
     <script>
         (function () {
             var root = document.documentElement;
@@ -34,7 +34,7 @@
                 var params = new URLSearchParams(window.location.search);
                 var forceIntro = params.get('intro') === '1';
                 var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                var seen = localStorage.getItem('om_popup_book_seen_v2') === '1';
+                var seen = localStorage.getItem('om_popup_book_seen_v3') === '1';
                 if (reduce) {
                     root.setAttribute('data-intro', 'ready');
                     root.setAttribute('data-motion', 'reduced');
@@ -51,745 +51,346 @@
 </head>
 
 <body>
-    <!-- Skip Opening Button -->
-    <button type="button" id="skip-intro" class="skip-btn" aria-label="Skip opening animation">
-        Skip intro →
-    </button>
+    <!-- Loading Screen: Closed Book with Om's photo, name, progress ribbon, 3D cover open -->
+    <div id="intro-overlay" class="intro-overlay" aria-label="Loading portfolio">
+        <div class="intro-book-wrap">
+            <div class="intro-book" id="intro-book">
+                <!-- Inside spread revealed as cover swings open in 3D -->
+                <div class="intro-inside" aria-hidden="true">
+                    <span class="intro-inside-label">VOL. 01 · 2029</span>
+                    <strong>Welcome!</strong>
+                    <p>Opening flip book…</p>
+                </div>
 
-    <!-- Opt-in FPS Counter HUD (visible only with ?fps=1 in URL) -->
-    <div id="fps-hud" class="fps-hud" hidden aria-live="polite" aria-label="Animation FPS monitor">
-        <div class="fps-metrics">
-            <span><strong id="fps-now">--</strong> FPS</span>
-            <span>Min <strong id="fps-min">--</strong></span>
-            <span id="fps-shapes">6 shapes</span>
+                <!-- Hinged front cover with photo & name -->
+                <div class="intro-cover" id="intro-cover">
+                    <div class="intro-spine" aria-hidden="true"></div>
+                    <div class="intro-cover-body">
+                        <div class="intro-photo-frame">
+                            <img src="./images/profile.jpg" alt="Om Giri Goswami" />
+                        </div>
+                        <span class="intro-cover-name">Om Giri Goswami</span>
+                        <span class="intro-cover-sub">B.Tech CSE · JEC Jabalpur</span>
+                    </div>
+                </div>
+
+                <!-- Bookmark Progress Ribbon -->
+                <div class="intro-ribbon" aria-hidden="true">
+                    <div class="intro-ribbon-track">
+                        <div class="intro-ribbon-fill" id="intro-progress-fill"></div>
+                    </div>
+                    <span class="intro-ribbon-pct" id="intro-progress-pct">0%</span>
+                </div>
+            </div>
         </div>
-        <button type="button" id="fps-replay" class="fps-replay-btn">↻ Replay</button>
+
+        <button type="button" id="skip-intro" class="skip-btn" aria-label="Skip loading animation">
+            Skip
+        </button>
     </div>
 
-    <!-- Opening Backdrop Layer -->
-    <div id="intro-scrim" class="intro-scrim" aria-hidden="true"></div>
+    <!-- Opt-in FPS Counter (visible ONLY with ?fps=1 in URL) -->
+    <div id="fps-hud" class="fps-hud" hidden aria-live="polite" aria-label="FPS counter">
+        <span><strong id="fps-now">--</strong> FPS</span>
+        <span>Min <strong id="fps-min">--</strong></span>
+        <button type="button" id="fps-replay" class="fps-replay-btn">Replay</button>
+    </div>
 
-    <!-- Orange Bookmark Ribbon (current section on desktop, progress bar on mobile) -->
-    <aside class="section-ribbon" id="section-ribbon" aria-label="Reading progress and current section">
+    <!-- Orange Bookmark Ribbon (desktop current section indicator) -->
+    <aside class="section-ribbon" id="section-ribbon" aria-label="Current section">
         <span class="ribbon-label" id="ribbon-label">Home</span>
-        <div class="ribbon-progress-track" aria-hidden="true">
-            <div class="ribbon-progress-fill" id="ribbon-progress-fill"></div>
+        <div class="ribbon-track" aria-hidden="true">
+            <div class="ribbon-fill" id="ribbon-fill"></div>
         </div>
-        <span class="ribbon-notch" aria-hidden="true"></span>
     </aside>
 
     <!-- Mobile Top Progress Bar -->
-    <div class="mobile-progress" id="mobile-progress" aria-hidden="true">
+    <div class="mobile-progress" aria-hidden="true">
         <div class="mobile-progress-fill" id="mobile-progress-fill"></div>
     </div>
 
-    <!-- Top Navigation (Plain white menu) -->
+    <!-- Top Navigation (plain white, straight grid) -->
     <header class="site-header" id="site-header">
-        <div class="header-inner">
-            <a href="#home" class="brand-sticker" id="brand-link" aria-label="Om Giri Goswami Home">
-                <span class="brand-dot" aria-hidden="true"></span>
+        <div class="container header-inner">
+            <a href="#home" class="brand-box">
+                <span class="brand-square" aria-hidden="true"></span>
                 <span>Om Giri Goswami</span>
             </a>
 
-            <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-nav"
-                aria-label="Toggle navigation menu">
+            <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">
                 Menu
             </button>
 
             <nav class="site-nav" id="site-nav" aria-label="Primary">
-                <a href="#about" class="nav-tab">About</a>
-                <a href="#projects" class="nav-tab">Projects</a>
-                <a href="#skills" class="nav-tab">Skills</a>
-                <a href="#achievements" class="nav-tab">Achievements</a>
-                <a href="#certificates" class="nav-tab">Certificates</a>
-                <a href="#contact" class="nav-tab">Contact</a>
+                <a href="#about" class="nav-link">About</a>
+                <a href="#projects" class="nav-link">Projects</a>
+                <a href="#skills" class="nav-link">Skills</a>
+                <a href="#achievements" class="nav-link">Achievements</a>
+                <a href="#certificates" class="nav-link">Certificates</a>
+                <a href="#contact" class="nav-link">Contact</a>
             </nav>
         </div>
     </header>
 
     <main>
-        <!-- HOME / HERO -->
+        <!-- HOME -->
         <section id="home" class="hero" data-section-name="Home" aria-label="Introduction">
-            <div class="hero-stage" id="hero-stage">
-                <!-- Left Column: Copy, CTAs & Social Icons -->
+            <div class="container hero-grid">
+                <!-- Left column: copy, CTAs, social icons -->
                 <div class="hero-copy">
-                    <p class="hello-note" id="hello-note">
-                        <span class="caveat-label">hello, I'm Om!</span>
-                        <svg class="hello-arrow" viewBox="0 0 60 22" fill="none" aria-hidden="true">
-                            <path d="M3 15 C 18 4, 36 4, 53 12" stroke="#FFD23F" stroke-width="4" stroke-linecap="round" />
-                            <path d="M44 5 L 55 12 L 45 19" stroke="#FFD23F" stroke-width="4" stroke-linecap="round"
-                                stroke-linejoin="round" />
-                        </svg>
-                    </p>
+                    <p class="hello-line">hello, I'm Om!</p>
 
-                    <!-- Exactly TWO coloured headline words: "web apps" (yellow) and "robots" (orange) -->
-                    <h1 class="hero-headline" id="hero-headline">
-                        <span class="word-mask"><span class="word">Building</span></span>
-                        <span class="word-mask"><span class="word word-yellow">web</span></span>
-                        <span class="word-mask"><span class="word word-yellow">apps</span></span>
-                        <span class="word-mask"><span class="word">&amp;</span></span>
-                        <span class="word-mask"><span class="word word-orange">robots</span></span>
-                        <span class="word-mask"><span class="word">that</span></span>
-                        <span class="word-mask"><span class="word">pop</span></span>
-                        <span class="word-mask"><span class="word">off</span></span>
-                        <span class="word-mask"><span class="word">the</span></span>
-                        <span class="word-mask"><span class="word">page.</span></span>
+                    <h1 class="hero-headline">
+                        Building <span class="word-yellow">web apps</span> &amp; <span class="word-orange">robots</span>
+                        for real problems.
                     </h1>
 
-                    <p class="hero-bio" id="hero-bio">
+                    <p class="hero-intro">
                         B.Tech CSE student at JEC Jabalpur, building web apps, AI tools and robots.
                     </p>
 
-                    <div class="hero-actions" id="hero-actions">
+                    <div class="hero-actions">
                         <button type="button" id="open-work-btn" class="paper-btn btn-orange">
-                            <span>Open my work</span>
-                            <span class="btn-arrow" aria-hidden="true">→</span>
+                            Open my work
                         </button>
-                        <a href="./OmGiri_CV.pdf" target="_blank" rel="noopener noreferrer" id="resume-btn"
-                            class="paper-btn btn-white">
-                            <span>Resume</span>
-                            <span class="btn-badge" aria-hidden="true">PDF</span>
+                        <a href="./OmGiri_CV.pdf" target="_blank" rel="noopener noreferrer" class="paper-btn btn-white">
+                            Resume
                         </a>
                     </div>
 
-                    <!-- GitHub, LinkedIn and Email icons under the buttons -->
-                    <div class="hero-socials" id="hero-socials" aria-label="Social links">
+                    <div class="social-icons" aria-label="Social profiles">
                         <a href="https://github.com/omcodes16" target="_blank" rel="noopener noreferrer"
-                            class="icon-sticker" aria-label="GitHub profile (github.com/omcodes16)" title="GitHub">
-                            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                            class="icon-btn" aria-label="GitHub: github.com/omcodes16" title="GitHub">
+                            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
                                 <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
                             </svg>
                         </a>
-                        <a href="https://www.linkedin.com/in/om-giri-goswami-7b03a8374" target="_blank"
-                            rel="noopener noreferrer" class="icon-sticker" aria-label="LinkedIn profile" title="LinkedIn">
-                            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                        <a href="https://linkedin.com/in/omgirigoswami" target="_blank" rel="noopener noreferrer"
+                            class="icon-btn" aria-label="LinkedIn: linkedin.com/in/omgirigoswami" title="LinkedIn">
+                            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
                                 <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z" />
                             </svg>
                         </a>
-                        <a href="mailto:omgiri68649@gmail.com" class="icon-sticker"
-                            aria-label="Email Om Giri Goswami" title="omgiri68649@gmail.com">
-                            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                        <a href="mailto:omg68649@gmail.com" class="icon-btn" aria-label="Email: omg68649@gmail.com"
+                            title="omg68649@gmail.com">
+                            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
                                 <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2Zm0 4-8 5-8-5V6l8 5 8-5v2Z" />
                             </svg>
                         </a>
                     </div>
                 </div>
 
-                <!-- Right Column: Handmade 3D CSS Paper Pop-Up Book -->
-                <div class="book-column" id="book-column">
-                    <!-- Exactly TWO draggable stickers -->
-                    <div class="sticker-layer" id="sticker-layer" aria-label="Draggable paper stickers">
-                        <button type="button" class="drag-sticker sticker-1" data-sticker="1"
-                            aria-label="Draggable sticker: B.Tech CSE">
-                            <span class="sticker-text">B.Tech CSE</span>
-                        </button>
-                        <button type="button" class="drag-sticker sticker-2" data-sticker="2"
-                            aria-label="Draggable sticker: Best in Open Innovation">
-                            <span class="sticker-star" aria-hidden="true">★</span>
-                            <span class="sticker-text">Best in Open Innovation</span>
-                        </button>
+                <!-- Right column: Working Interactive Flip Book (at most 2 straight stickers) -->
+                <div class="flipbook-column">
+                    <div class="stickers-row" aria-label="Highlights">
+                        <span class="sticker sticker-green">B.Tech CSE</span>
+                        <span class="sticker sticker-yellow">Best in Open Innovation</span>
                     </div>
 
-                    <!-- Positioning anchor for intro center → hero right transition -->
-                    <div class="book-mover" id="book-mover">
-                        <div class="book-tilt" id="book-tilt">
-                            <div class="popup-book" id="popup-book" role="img"
-                                aria-label="Interactive handmade paper pop-up book for Om Giri Goswami">
+                    <div class="flipbook" id="flipbook" tabindex="0" role="region"
+                        aria-label="Interactive portfolio flip book. Use arrow keys, swipe horizontally, click corners, or use the buttons below.">
+                        <div class="flipbook-spine" aria-hidden="true"></div>
 
-                                <div class="book-base-shadow" aria-hidden="true"></div>
-                                <div class="book-back-board" aria-hidden="true"></div>
-                                <div class="page-stack-right" aria-hidden="true"></div>
-                                <div class="book-spine" aria-hidden="true"></div>
+                        <div class="flipbook-viewport" id="flipbook-viewport">
+                            <!-- Current visible page -->
+                            <article class="flip-page" id="flip-page-current" aria-live="polite"></article>
 
-                                <!-- Loading Bookmark Ribbon -->
-                                <div class="bookmark-ribbon" id="bookmark-ribbon" aria-hidden="true">
-                                    <div class="bookmark-track">
-                                        <div class="bookmark-fill" id="bookmark-fill"></div>
-                                    </div>
-                                    <span class="bookmark-pct" id="bookmark-pct">0%</span>
-                                    <div class="bookmark-notch"></div>
-                                </div>
-
-                                <!-- RIGHT PAGE (Pop-Up Diorama) -->
-                                <div class="book-page book-page-right" aria-hidden="true">
-                                    <div class="page-right-header">
-                                        <span class="page-chapter">field notes</span>
-                                        <span class="page-num">02</span>
-                                    </div>
-
-                                    <div class="page-rules">
-                                        <span></span><span></span><span></span><span></span>
-                                    </div>
-
-                                    <div class="popup-stage">
-                                        <div class="pop-piece pop-hill" data-pop="1">
-                                            <div class="pop-fold-tab"></div>
-                                            <div class="cut-card hill-card">
-                                                <svg viewBox="0 0 200 92" class="cut-svg">
-                                                    <path d="M6 88 L6 44 Q54 6 100 32 Q148 4 194 38 L194 88 Z"
-                                                        fill="#19B88A" stroke="#FFFFFF" stroke-width="6"
-                                                        stroke-linejoin="round" />
-                                                    <path d="M6 88 L6 44 Q54 6 100 32 Q148 4 194 38 L194 88 Z"
-                                                        fill="none" stroke="#111111" stroke-width="2.5"
-                                                        stroke-linejoin="round" />
-                                                    <path d="M34 74 L58 52 L88 52" fill="none" stroke="#FFFFFF"
-                                                        stroke-width="3" stroke-linecap="round" />
-                                                    <circle cx="88" cy="52" r="4.5" fill="#FFD23F" stroke="#111111"
-                                                        stroke-width="2" />
-                                                    <path d="M168 74 L144 50 L118 50" fill="none" stroke="#FFFFFF"
-                                                        stroke-width="3" stroke-linecap="round" />
-                                                    <circle cx="118" cy="50" r="4.5" fill="#FF5A36" stroke="#111111"
-                                                        stroke-width="2" />
-                                                </svg>
-                                            </div>
-                                        </div>
-
-                                        <div class="pop-piece pop-trophy" data-pop="2">
-                                            <div class="pop-fold-tab"></div>
-                                            <div class="cut-card">
-                                                <svg viewBox="0 0 110 120" class="cut-svg">
-                                                    <path
-                                                        d="M28 16 H82 V46 C82 64 68 74 59 76 V92 H76 V106 H34 V92 H51 V76 C42 74 28 64 28 46 Z"
-                                                        fill="#FFD23F" stroke="#FFFFFF" stroke-width="10"
-                                                        stroke-linejoin="round" />
-                                                    <path d="M28 24 H14 C14 44 22 50 30 50" fill="none"
-                                                        stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" />
-                                                    <path d="M82 24 H96 C96 44 88 50 80 50" fill="none"
-                                                        stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" />
-                                                    <path d="M28 24 H14 C14 44 22 50 30 50" fill="none"
-                                                        stroke="#111111" stroke-width="4" stroke-linecap="round" />
-                                                    <path d="M82 24 H96 C96 44 88 50 80 50" fill="none"
-                                                        stroke="#111111" stroke-width="4" stroke-linecap="round" />
-                                                    <path
-                                                        d="M28 16 H82 V46 C82 64 68 74 59 76 V92 H76 V106 H34 V92 H51 V76 C42 74 28 64 28 46 Z"
-                                                        fill="#FFD23F" stroke="#111111" stroke-width="3"
-                                                        stroke-linejoin="round" />
-                                                    <path d="M55 30 L59 41 L71 41 L61 48 L65 59 L55 52 L45 59 L49 48 L39 41 L51 41 Z"
-                                                        fill="#FF5A36" stroke="#111111" stroke-width="2" />
-                                                </svg>
-                                            </div>
-                                        </div>
-
-                                        <div class="pop-piece pop-rover" data-pop="3">
-                                            <div class="pop-fold-tab"></div>
-                                            <div class="cut-card">
-                                                <svg viewBox="0 0 124 84" class="cut-svg">
-                                                    <g stroke="#FFFFFF" stroke-width="9" stroke-linejoin="round">
-                                                        <rect x="14" y="34" width="96" height="28" rx="8" fill="#FF5A36" />
-                                                        <path d="M30 34 L42 14 H82 L94 34 Z" fill="#FF5A36" />
-                                                        <circle cx="34" cy="64" r="14" fill="#111111" />
-                                                        <circle cx="90" cy="64" r="14" fill="#111111" />
-                                                    </g>
-                                                    <rect x="14" y="34" width="96" height="28" rx="8" fill="#FF5A36"
-                                                        stroke="#111111" stroke-width="3" />
-                                                    <path d="M30 34 L42 14 H82 L94 34 Z" fill="#FF5A36" stroke="#111111"
-                                                        stroke-width="3" stroke-linejoin="round" />
-                                                    <path d="M46 19 H78 L86 32 H38 Z" fill="#2B3BD6" stroke="#111111"
-                                                        stroke-width="2.2" stroke-linejoin="round" />
-                                                    <rect x="59" y="4" width="4" height="10" fill="#111111" />
-                                                    <circle cx="61" cy="4" r="3.5" fill="#FFD23F" stroke="#111111"
-                                                        stroke-width="1.5" />
-                                                    <circle cx="34" cy="64" r="13" fill="#111111" stroke="#FFFFFF"
-                                                        stroke-width="3" />
-                                                    <circle cx="34" cy="64" r="5" fill="#FFD23F" />
-                                                    <circle cx="90" cy="64" r="13" fill="#111111" stroke="#FFFFFF"
-                                                        stroke-width="3" />
-                                                    <circle cx="90" cy="64" r="5" fill="#FFD23F" />
-                                                </svg>
-                                            </div>
-                                        </div>
-
-                                        <div class="pop-piece pop-chip" data-pop="4">
-                                            <div class="pop-fold-tab"></div>
-                                            <div class="cut-card">
-                                                <svg viewBox="0 0 88 88" class="cut-svg">
-                                                    <rect x="14" y="16" width="60" height="56" rx="6" fill="#19B88A"
-                                                        stroke="#FFFFFF" stroke-width="8" />
-                                                    <g stroke="#111111" stroke-width="4" stroke-linecap="round">
-                                                        <line x1="26" y1="7" x2="26" y2="16" />
-                                                        <line x1="44" y1="7" x2="44" y2="16" />
-                                                        <line x1="62" y1="7" x2="62" y2="16" />
-                                                        <line x1="26" y1="72" x2="26" y2="81" />
-                                                        <line x1="44" y1="72" x2="44" y2="81" />
-                                                        <line x1="62" y1="72" x2="62" y2="81" />
-                                                    </g>
-                                                    <rect x="14" y="16" width="60" height="56" rx="6" fill="#19B88A"
-                                                        stroke="#111111" stroke-width="3" />
-                                                    <rect x="28" y="30" width="32" height="28" rx="3" fill="#111111" />
-                                                    <circle cx="62" cy="28" r="4" fill="#FFD23F" />
-                                                    <text x="44" y="48" text-anchor="middle" fill="#FFFFFF"
-                                                        font-family="Bricolage Grotesque, sans-serif" font-weight="800"
-                                                        font-size="10">AI</text>
-                                                </svg>
-                                            </div>
-                                        </div>
-
-                                        <div class="pop-piece pop-bolt" data-pop="5">
-                                            <div class="pop-fold-tab"></div>
-                                            <div class="cut-card">
-                                                <svg viewBox="0 0 64 80" class="cut-svg">
-                                                    <polygon points="38,4 8,44 30,44 24,76 56,34 34,34" fill="#FFD23F"
-                                                        stroke="#FFFFFF" stroke-width="8" stroke-linejoin="round" />
-                                                    <polygon points="38,4 8,44 30,44 24,76 56,34 34,34" fill="#FFD23F"
-                                                        stroke="#111111" stroke-width="3" stroke-linejoin="round" />
-                                                </svg>
-                                            </div>
-                                        </div>
-
-                                        <div class="pop-piece pop-flag" data-pop="6">
-                                            <div class="flag-sticker">
-                                                <span>let's build!</span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="page-right-footer">
-                                        <span>VOL. 01 · 2026</span>
-                                    </div>
-                                </div>
-
-                                <!-- Interactive Page-Turn Sheet ("Open my work") -->
-                                <div class="turn-leaf" id="turn-leaf" aria-hidden="true">
-                                    <div class="turn-face turn-front">
-                                        <span class="turn-tag">next →</span>
-                                        <span class="turn-heading">Chapter 01</span>
-                                        <span class="turn-sub">Projects</span>
-                                    </div>
-                                    <div class="turn-face turn-back">
-                                        <div class="turn-back-card">
-                                            <span class="turn-back-eyebrow">OPENING SPREAD</span>
-                                            <strong class="turn-back-title">Selected Work</strong>
-                                            <div class="turn-back-pills">
-                                                <span class="mini-pill pill-yellow">WeatherGPT</span>
-                                                <span class="mini-pill pill-orange">JEC-Resolve</span>
-                                                <span class="mini-pill pill-green">Eco Balancer</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Front Cover (hinged on left spine; swings open in 3D!) -->
-                                <div class="book-front-cover" id="book-front-cover" aria-hidden="true">
-                                    <div class="cover-face cover-outer">
-                                        <div class="cover-tape cover-tape-top"></div>
-                                        <div class="cover-spine-band"></div>
-
-                                        <div class="cover-title-plate">
-                                            <span class="cover-eyebrow">PORTFOLIO · VOL. 01</span>
-                                            <span class="cover-name">Om Giri<br />Goswami</span>
-                                            <span class="cover-subtitle">a pop-up book of web, AI &amp; robots</span>
-                                        </div>
-
-                                        <div class="cover-stickers">
-                                            <span class="cover-stamp stamp-green">B.Tech CSE</span>
-                                            <span class="cover-stamp stamp-white">JEC '29</span>
-                                        </div>
-
-                                        <div class="cover-corner-shape"></div>
-                                    </div>
-
-                                    <!-- Inner Face (Left Open Page with real portrait photo) -->
-                                    <div class="cover-face cover-inner">
-                                        <div class="page-left-header">
-                                            <span class="page-num">01</span>
-                                            <span class="page-chapter">chapter one</span>
-                                        </div>
-
-                                        <div class="left-paper-tape"></div>
-
-                                        <div class="left-polaroid">
-                                            <div class="left-polaroid-art">
-                                                <img src="./om-profile.jpg" alt="Portrait of Om Giri Goswami"
-                                                    class="polaroid-photo" />
-                                            </div>
-                                            <span class="left-polaroid-cap">Om · maker &amp; builder</span>
-                                        </div>
-
-                                        <div class="left-note-stack">
-                                            <div class="left-note note-orange">
-                                                <strong>CodeKumbh 2.0</strong>
-                                                <span>Best in Open Innovation</span>
-                                            </div>
-                                            <div class="left-note note-green">
-                                                <strong>JLUG &amp; MATRIX</strong>
-                                                <span>Tech &amp; PR Teams · JEC</span>
-                                            </div>
-                                        </div>
-
-                                        <div class="page-left-footer">
-                                            <span>Jabalpur, IN</span>
-                                        </div>
-                                    </div>
-                                </div>
+                            <!-- Animated 3D turning leaf (created/triggered on page turn) -->
+                            <div class="flip-leaf" id="flip-leaf" aria-hidden="true">
+                                <div class="flip-leaf-face flip-leaf-front" id="flip-leaf-front"></div>
+                                <div class="flip-leaf-face flip-leaf-back" id="flip-leaf-back"></div>
                             </div>
+
+                            <!-- Clickable corner hit areas -->
+                            <button type="button" class="corner-hit corner-prev" id="corner-prev"
+                                aria-label="Turn to previous page"></button>
+                            <button type="button" class="corner-hit corner-next" id="corner-next"
+                                aria-label="Turn to next page"></button>
+                        </div>
+
+                        <div class="flipbook-controls">
+                            <button type="button" class="paper-btn btn-white btn-sm" id="book-prev"
+                                aria-label="Previous page">← Prev</button>
+                            <span class="book-counter" id="book-counter">1 / 10</span>
+                            <button type="button" class="paper-btn btn-yellow btn-sm" id="book-next"
+                                aria-label="Next page">Next →</button>
                         </div>
                     </div>
-                    <p class="book-hint" aria-hidden="true">drag the stickers · move mouse to tilt</p>
-                </div>
-            </div>
-
-            <!-- Tilted Black Strip: WeatherGPT, JEC-Resolve, Eco Balancer -->
-            <div class="project-strip-wrap" id="project-strip-wrap">
-                <div class="project-strip" role="region" aria-label="Featured projects">
-                    <a href="#project-weathergpt" class="strip-item" data-jump="project-weathergpt">
-                        <span class="strip-num num-yellow">01</span>
-                        <span class="strip-copy">
-                            <strong>WeatherGPT</strong>
-                            <span>Conversational AI weather · SIH 2026</span>
-                        </span>
-                        <span class="strip-go" aria-hidden="true">↗</span>
-                    </a>
-                    <span class="strip-sep" aria-hidden="true">★</span>
-                    <a href="#project-jec-resolve" class="strip-item" data-jump="project-jec-resolve">
-                        <span class="strip-num num-orange">02</span>
-                        <span class="strip-copy">
-                            <strong>JEC-Resolve</strong>
-                            <span>Student grievance platform · CodeKumbh 2.0</span>
-                        </span>
-                        <span class="strip-go" aria-hidden="true">↗</span>
-                    </a>
-                    <span class="strip-sep" aria-hidden="true">★</span>
-                    <a href="#project-eco-balancer" class="strip-item" data-jump="project-eco-balancer">
-                        <span class="strip-num num-green">03</span>
-                        <span class="strip-copy">
-                            <strong>Eco Balancer</strong>
-                            <span>e-Yantra IIT Bombay · Stage 2</span>
-                        </span>
-                        <span class="strip-go" aria-hidden="true">↗</span>
-                    </a>
                 </div>
             </div>
         </section>
 
         <!-- 1. PROJECTS (rendered from data.js) -->
-        <section id="projects" class="section projects-section" data-section-name="Projects"
-            aria-labelledby="projects-heading">
-            <div class="section-inner">
-                <div class="section-kicker kicker-orange">[my note]</div>
-                <div class="section-head-row">
+        <section id="projects" class="section" data-section-name="Projects" aria-labelledby="projects-heading">
+            <div class="container">
+                <div class="section-header">
                     <h2 id="projects-heading" class="section-title">Projects</h2>
-                    <button type="button" class="paper-btn btn-yellow btn-small" id="replay-turn-btn">
-                        Flip book back ↑
-                    </button>
+                    <p class="section-note">Selected web, AI and robotics builds.</p>
                 </div>
-
                 <div class="projects-grid" id="projects-grid"></div>
             </div>
         </section>
 
-        <!-- 2. ABOUT + MY B.TECH JOURNEY (road rendered from data.js) -->
-        <section id="about" class="section about-section" data-section-name="About" aria-labelledby="about-heading">
-            <div class="section-inner">
-                <div class="section-kicker kicker-yellow">[my note]</div>
-                <h2 id="about-heading" class="section-title">About</h2>
+        <!-- 2. ABOUT + MY B.TECH JOURNEY (rendered from data.js) -->
+        <section id="about" class="section" data-section-name="About" aria-labelledby="about-heading">
+            <div class="container">
+                <div class="section-header">
+                    <h2 id="about-heading" class="section-title">About</h2>
+                </div>
 
-                <article class="paper-card card-white about-story">
-                    <span class="card-tape tape-orange" aria-hidden="true"></span>
+                <article class="paper-card card-white story-card">
                     <p class="story-lead">
-                        I'm <strong>Om Giri Goswami</strong>, a B.Tech CSE student at
-                        <strong>Jabalpur Engineering College (JEC)</strong> building web apps, AI tools and robots.
+                        I'm <strong>Om Giri Goswami</strong>, pursuing <strong>B.Tech CSE</strong> at
+                        <strong>Jabalpur Engineering College</strong>, graduating in <strong>2029</strong>.
                     </p>
-                    <p class="story-body story-placeholder">
-                        [my story]
-                    </p>
+                    <p class="story-placeholder">[my story]</p>
                 </article>
 
-                <div class="journey-wrap" aria-labelledby="journey-heading">
-                    <h3 id="journey-heading" class="sub-heading">My B.Tech Journey</h3>
-                    <div class="journey-road" id="journey-road" role="list" aria-label="B.Tech semesters roadmap"></div>
+                <div id="about-journey" class="journey-block">
+                    <h3 class="subsection-title">My B.Tech Journey</h3>
+                    <div class="journey-track" id="journey-track" role="list" aria-label="Semester track 1 to 8"></div>
                 </div>
             </div>
         </section>
 
-        <!-- 3. SKILLS -->
-        <section id="skills" class="section skills-section" data-section-name="Skills" aria-labelledby="skills-heading">
-            <div class="section-inner">
-                <div class="section-kicker kicker-green">[my note]</div>
-                <h2 id="skills-heading" class="section-title">Skills</h2>
-
-                <div class="skills-grid">
-                    <article class="paper-card card-yellow skill-card">
-                        <h3>Languages</h3>
-                        <ul class="tag-list">
-                            <li>C</li>
-                            <li>C++</li>
-                            <li>Python</li>
-                            <li>JavaScript</li>
-                        </ul>
-                    </article>
-
-                    <article class="paper-card card-orange skill-card">
-                        <h3>Web &amp; APIs</h3>
-                        <ul class="tag-list">
-                            <li>React</li>
-                            <li>Next.js</li>
-                            <li>Express.js</li>
-                            <li>REST APIs</li>
-                        </ul>
-                    </article>
-
-                    <article class="paper-card card-green skill-card">
-                        <h3>Tools &amp; Cloud</h3>
-                        <ul class="tag-list">
-                            <li>Git</li>
-                            <li>GitHub</li>
-                            <li>Vercel</li>
-                            <li>Render</li>
-                            <li>Supabase</li>
-                        </ul>
-                    </article>
-
-                    <article class="paper-card card-white skill-card">
-                        <h3>Hardware &amp; Sim</h3>
-                        <ul class="tag-list">
-                            <li>Arduino</li>
-                            <li>ESP32</li>
-                            <li>Tinkercad</li>
-                            <li>Wokwi</li>
-                        </ul>
-                    </article>
+        <!-- 3. SKILLS (rendered from data.js) -->
+        <section id="skills" class="section" data-section-name="Skills" aria-labelledby="skills-heading">
+            <div class="container">
+                <div class="section-header">
+                    <h2 id="skills-heading" class="section-title">Skills</h2>
                 </div>
+                <div class="grid-4" id="skills-grid"></div>
             </div>
         </section>
 
-        <!-- 4. ACHIEVEMENTS -->
-        <section id="achievements" class="section achievements-section" data-section-name="Achievements"
+        <!-- 4. ACHIEVEMENTS (rendered from data.js) -->
+        <section id="achievements" class="section" data-section-name="Achievements"
             aria-labelledby="achievements-heading">
-            <div class="section-inner">
-                <div class="section-kicker kicker-orange">[my note]</div>
-                <h2 id="achievements-heading" class="section-title">Achievements</h2>
-
-                <div class="achievements-grid">
-                    <article class="paper-card ach-card card-green">
-                        <span class="ach-index">01</span>
-                        <h3>e-Yantra Stage 2</h3>
-                        <p>Top 100 of 1200 · IIT Bombay</p>
-                    </article>
-
-                    <article class="paper-card ach-card card-yellow">
-                        <span class="ach-index">02</span>
-                        <h3>CodeKumbh 2.0 Award</h3>
-                        <p>Best in Open Innovation · JEC-Resolve</p>
-                        <a href="https://www.linkedin.com/posts/om-giri-goswami-7b03a8374_openinnovation-firsthackathon-webdevelopment-activity-7438593608766615552-pN-e?utm_source=share&utm_medium=member_desktop&rcm=ACoAAFybSHQBva5Jjva8Ivu5Jlzv5AxXG4ve4-4"
-                            target="_blank" rel="noopener noreferrer" class="text-link">Proof Post ↗</a>
-                    </article>
-
-                    <article class="paper-card ach-card card-white">
-                        <span class="ach-index">03</span>
-                        <h3>Techkriti Finalist</h3>
-                        <p>IIT Kanpur</p>
-                    </article>
-
-                    <article class="paper-card ach-card card-orange">
-                        <span class="ach-index">04</span>
-                        <h3>Best Innovation at Inertia 2.0</h3>
-                        <p>RC Racing Robot</p>
-                    </article>
-
-                    <article class="paper-card ach-card card-yellow">
-                        <span class="ach-index">05</span>
-                        <h3>Innovation Ambassador</h3>
-                        <p>JEC Jabalpur</p>
-                    </article>
+            <div class="container">
+                <div class="section-header">
+                    <h2 id="achievements-heading" class="section-title">Achievements</h2>
                 </div>
+                <div class="grid-3" id="achievements-grid"></div>
 
-                <!-- Existing real CodeKumbh 2.0 photo proof -->
-                <div class="ach-photos">
-                    <figure class="photo-sticker tilt-left">
-                        <button type="button" class="lightbox-trigger" data-lightbox-src="./winning-moment.png"
-                            data-lightbox-title="CodeKumbh 2.0 — Winning Moment"
-                            data-lightbox-meta="Best in Open Innovation · JEC Jabalpur"
-                            aria-label="Enlarge CodeKumbh 2.0 winning moment photo">
-                            <img src="./winning-moment.png" alt="CodeKumbh 2.0 winning moment" loading="lazy" />
-                        </button>
-                    </figure>
-                    <figure class="photo-sticker tilt-right">
-                        <button type="button" class="lightbox-trigger" data-lightbox-src="./certificate.png"
-                            data-lightbox-title="CodeKumbh 2.0 — Winner Certificate"
-                            data-lightbox-meta="Best in Open Innovation"
-                            aria-label="Enlarge CodeKumbh 2.0 certificate">
-                            <img src="./certificate.png" alt="CodeKumbh 2.0 winner certificate" loading="lazy" />
-                        </button>
-                    </figure>
+                <div class="grid-2 proof-photos">
+                    <button type="button" class="paper-card card-white photo-card lightbox-trigger"
+                        data-lightbox-src="./winning-moment.png"
+                        data-lightbox-title="CodeKumbh 2.0 — Winning Moment"
+                        data-lightbox-meta="Best in Open Innovation">
+                        <img src="./winning-moment.png" alt="CodeKumbh 2.0 winning moment" loading="lazy" />
+                        <span>CodeKumbh 2.0 — Winning Moment</span>
+                    </button>
+                    <button type="button" class="paper-card card-white photo-card lightbox-trigger"
+                        data-lightbox-src="./certificate.png"
+                        data-lightbox-title="CodeKumbh 2.0 — Winner Certificate"
+                        data-lightbox-meta="Best in Open Innovation">
+                        <img src="./certificate.png" alt="CodeKumbh 2.0 winner certificate" loading="lazy" />
+                        <span>CodeKumbh 2.0 — Winner Certificate</span>
+                    </button>
                 </div>
             </div>
         </section>
 
-        <!-- 5. CERTIFICATES (existing real cert images, click to enlarge) -->
-        <section id="certificates" class="section certificates-section" data-section-name="Certificates"
+        <!-- 5. CERTIFICATES (rendered from data.js, click to enlarge) -->
+        <section id="certificates" class="section" data-section-name="Certificates"
             aria-labelledby="certificates-heading">
-            <div class="section-inner">
-                <div class="section-kicker kicker-yellow">[my note]</div>
-                <h2 id="certificates-heading" class="section-title">Certificates</h2>
-
-                <div class="certs-grid">
-                    <button type="button" class="paper-card cert-card card-white lightbox-trigger"
-                        data-lightbox-src="./cert-ai-fluency.png"
-                        data-lightbox-title="AI Fluency: Framework & Foundations"
-                        data-lightbox-meta="Anthropic · 2026">
-                        <img src="./cert-ai-fluency.png" alt="AI Fluency: Framework and Foundations certificate"
-                            loading="lazy" />
-                        <h4>AI Fluency: Framework &amp; Foundations</h4>
-                        <span>Anthropic · 2026</span>
-                    </button>
-                    <button type="button" class="paper-card cert-card card-white lightbox-trigger"
-                        data-lightbox-src="./cert-claude-101.png"
-                        data-lightbox-title="Claude 101"
-                        data-lightbox-meta="Anthropic · 2026">
-                        <img src="./cert-claude-101.png" alt="Claude 101 certificate" loading="lazy" />
-                        <h4>Claude 101</h4>
-                        <span>Anthropic · 2026</span>
-                    </button>
-                    <button type="button" class="paper-card cert-card card-white lightbox-trigger"
-                        data-lightbox-src="./cert-claude-code.png"
-                        data-lightbox-title="Claude Code in Action"
-                        data-lightbox-meta="Anthropic · March 27, 2026">
-                        <img src="./cert-claude-code.png" alt="Claude Code in Action certificate" loading="lazy" />
-                        <h4>Claude Code in Action</h4>
-                        <span>Anthropic · Mar 27, 2026</span>
-                    </button>
-                    <button type="button" class="paper-card cert-card card-white lightbox-trigger"
-                        data-lightbox-src="./cert-anthropic-api.png"
-                        data-lightbox-title="Claude with the Anthropic API"
-                        data-lightbox-meta="Anthropic · March 27, 2026">
-                        <img src="./cert-anthropic-api.png" alt="Claude with the Anthropic API certificate"
-                            loading="lazy" />
-                        <h4>Claude with the Anthropic API</h4>
-                        <span>Anthropic · Mar 27, 2026</span>
-                    </button>
+            <div class="container">
+                <div class="section-header">
+                    <h2 id="certificates-heading" class="section-title">Certificates</h2>
+                    <p class="section-note">Click any certificate to enlarge.</p>
                 </div>
+                <div class="grid-4" id="certs-grid"></div>
             </div>
         </section>
 
-        <!-- 6. LEADERSHIP -->
-        <section id="leadership" class="section leadership-section" data-section-name="Leadership"
-            aria-labelledby="leadership-heading">
-            <div class="section-inner">
-                <div class="section-kicker kicker-green">[my note]</div>
-                <h2 id="leadership-heading" class="section-title">Leadership</h2>
-
-                <div class="leadership-grid">
-                    <article class="paper-card lead-card card-white">
-                        <h3>JLUG</h3>
-                        <p>Technical Team Member · Jabalpur Engineering College</p>
-                    </article>
-                    <article class="paper-card lead-card card-yellow">
-                        <h3>MATRIX</h3>
-                        <p>PR &amp; Marketing Team Member · Jabalpur Engineering College</p>
-                    </article>
-                    <article class="paper-card lead-card card-green">
-                        <h3>IIC</h3>
-                        <p>Institution's Innovation Council</p>
-                    </article>
-                    <article class="paper-card lead-card card-orange">
-                        <h3>BuildWithAI</h3>
-                        <p>Workshop Volunteer</p>
-                    </article>
+        <!-- 6. LEADERSHIP (rendered from data.js) -->
+        <section id="leadership" class="section" data-section-name="Leadership" aria-labelledby="leadership-heading">
+            <div class="container">
+                <div class="section-header">
+                    <h2 id="leadership-heading" class="section-title">Leadership</h2>
                 </div>
+                <div class="grid-4" id="leadership-grid"></div>
             </div>
         </section>
 
-        <!-- 7. CONTACT -->
-        <section id="contact" class="section contact-section" data-section-name="Contact"
-            aria-labelledby="contact-heading">
-            <div class="section-inner">
-                <div class="contact-card paper-card card-white">
+        <!-- 7. CONTACT (Web3Forms + social links) -->
+        <section id="contact" class="section" data-section-name="Contact" aria-labelledby="contact-heading">
+            <div class="container">
+                <div class="paper-card card-white contact-grid">
                     <div class="contact-info">
-                        <div class="section-kicker kicker-orange">[my note]</div>
-                        <h2 id="contact-heading" class="section-title">Contact</h2>
-                        <p class="story-body">
-                            Open for web apps, AI tools, robotics collaborations, and hackathons.
+                        <h2 id="contact-heading" class="section-title dark-title">Contact</h2>
+                        <p class="body-copy">
+                            Open for web apps, AI tools, robotics projects, and hackathons.
                         </p>
 
                         <div class="email-row">
-                            <a href="mailto:omgiri68649@gmail.com" class="email-link"
-                                id="direct-email">omgiri68649@gmail.com</a>
-                            <button type="button" id="copy-email-btn" class="copy-chip">Copy email</button>
+                            <a href="mailto:omg68649@gmail.com" class="email-link">omg68649@gmail.com</a>
+                            <button type="button" id="copy-email-btn" class="copy-btn">Copy</button>
                         </div>
 
-                        <div class="social-grid">
+                        <div class="btn-row">
                             <a href="https://github.com/omcodes16" target="_blank" rel="noopener noreferrer"
-                                class="paper-btn btn-green btn-small">GitHub ↗</a>
-                            <a href="https://www.linkedin.com/in/om-giri-goswami-7b03a8374" target="_blank"
-                                rel="noopener noreferrer" class="paper-btn btn-yellow btn-small">LinkedIn ↗</a>
-                            <a href="mailto:omgiri68649@gmail.com" class="paper-btn btn-white btn-small">Email</a>
+                                class="paper-btn btn-green btn-sm">GitHub</a>
+                            <a href="https://linkedin.com/in/omgirigoswami" target="_blank" rel="noopener noreferrer"
+                                class="paper-btn btn-yellow btn-sm">LinkedIn</a>
                             <a href="./OmGiri_CV.pdf" target="_blank" rel="noopener noreferrer"
-                                class="paper-btn btn-orange btn-small">Resume PDF</a>
+                                class="paper-btn btn-orange btn-sm">Resume</a>
                         </div>
                     </div>
 
-                    <form id="contact-form" class="contact-form" novalidate>
+                    <form id="contact-form" class="contact-form" action="https://api.web3forms.com/submit" method="POST"
+                        novalidate>
+                        <input type="hidden" name="access_key" id="web3forms-key" value="" />
+                        <input type="hidden" name="subject" value="New message from Om Giri Goswami portfolio" />
+                        <input type="checkbox" name="botcheck" class="hp-field" tabindex="-1" autocomplete="off" />
+
                         <div class="field">
-                            <label for="contact-name">Your name</label>
-                            <input id="contact-name" name="name" type="text" required placeholder="Alex" />
+                            <label for="contact-name">Name</label>
+                            <input id="contact-name" name="name" type="text" required placeholder="Your name" />
                         </div>
                         <div class="field">
                             <label for="contact-email">Email</label>
-                            <input id="contact-email" name="email" type="email" required
-                                placeholder="alex@example.com" />
+                            <input id="contact-email" name="email" type="email" required placeholder="you@example.com" />
                         </div>
                         <div class="field">
                             <label for="contact-message">Message</label>
-                            <textarea id="contact-message" name="message" rows="3" required
-                                placeholder="Hey Om, let's build..."></textarea>
+                            <textarea id="contact-message" name="message" rows="4" required
+                                placeholder="Write your message…"></textarea>
                         </div>
-                        <button type="submit" class="paper-btn btn-black">Draft email to Om →</button>
+
+                        <button type="submit" id="contact-submit" class="paper-btn btn-black">Send message</button>
                         <div id="form-status" class="form-status" role="status" aria-live="polite"></div>
                     </form>
                 </div>
             </div>
         </section>
 
-        <!-- CLOSING BOOK -->
-        <section class="closing-section" data-section-name="The End" aria-label="Closing book">
-            <div class="closing-book-wrap">
+        <!-- END: CLOSED BOOK -->
+        <section class="section closing-section" data-section-name="The End" aria-label="Closing book">
+            <div class="container closing-wrap">
                 <div class="closing-book">
                     <div class="closing-spine" aria-hidden="true"></div>
-                    <div class="closing-plate">
-                        <span class="closing-eyebrow">BACK COVER · VOL. 01</span>
-                        <p class="closing-title">To be continued...<br />Sem 4</p>
-                        <span class="closing-sub">Om Giri Goswami · B.Tech CSE</span>
+                    <div class="closing-cover">
+                        <span class="closing-label">BACK COVER</span>
+                        <p class="closing-title">To be continued... Sem 4</p>
+                        <span class="closing-meta">Om Giri Goswami · B.Tech CSE · 2029</span>
                     </div>
                 </div>
-                <button type="button" id="replay-intro" class="replay-btn">
-                    ↻ Replay opening
-                </button>
+                <button type="button" id="replay-intro" class="paper-btn btn-white btn-sm">Replay opening</button>
             </div>
         </section>
     </main>
 
-    <!-- Project Case-Study Modal -->
-    <div id="case-modal" class="paper-modal" role="dialog" aria-modal="true" aria-labelledby="case-title" hidden>
-        <div class="modal-backdrop" data-close-modal="case-modal"></div>
-        <div class="modal-sheet card-white">
-            <button type="button" class="modal-close" data-close-modal="case-modal"
-                aria-label="Close case study">×</button>
-            <div class="case-media-wrap">
-                <div id="case-media-stage" class="case-media-stage"></div>
-                <div id="case-thumbs" class="case-thumbs" hidden></div>
-            </div>
-            <div class="case-content">
-                <span id="case-eyebrow" class="section-kicker kicker-yellow"></span>
-                <h3 id="case-title" class="case-title"></h3>
-                <p id="case-summary" class="case-summary"></p>
-                <p id="case-role" class="case-role"></p>
-                <ul id="case-stack" class="mini-tags"></ul>
-                <div id="case-actions" class="project-links"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Semester Journey Card Modal -->
+    <!-- Semester Highlight / Goal Modal -->
     <div id="sem-modal" class="paper-modal" role="dialog" aria-modal="true" aria-labelledby="sem-title" hidden>
-        <div class="modal-backdrop" data-close-modal="sem-modal"></div>
-        <div class="sem-sheet card-white">
-            <button type="button" class="modal-close" data-close-modal="sem-modal"
-                aria-label="Close semester details">×</button>
-            <span id="sem-status-pill" class="sem-pill"></span>
-            <h3 id="sem-title" class="case-title"></h3>
-            <p id="sem-label" class="sem-label-text"></p>
+        <div class="modal-backdrop" data-close-modal></div>
+        <div class="paper-card card-white modal-box">
+            <button type="button" class="modal-close" data-close-modal aria-label="Close dialog">×</button>
+            <span id="sem-pill" class="sem-pill"></span>
+            <h3 id="sem-title" class="modal-title"></h3>
+            <p id="sem-label" class="body-copy"></p>
             <div class="sem-note-box">
-                <strong id="sem-prompt-title"></strong>
+                <strong id="sem-prompt"></strong>
                 <p id="sem-note"></p>
             </div>
         </div>
@@ -797,10 +398,9 @@
 
     <!-- Certificate & Photo Lightbox Modal -->
     <div id="lightbox-modal" class="paper-modal" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
-        <div class="modal-backdrop" data-close-modal="lightbox-modal"></div>
-        <div class="lightbox-sheet card-white">
-            <button type="button" class="modal-close" data-close-modal="lightbox-modal"
-                aria-label="Close image preview">×</button>
+        <div class="modal-backdrop" data-close-modal></div>
+        <div class="paper-card card-white lightbox-box">
+            <button type="button" class="modal-close" data-close-modal aria-label="Close image">×</button>
             <img id="lightbox-img" src="" alt="" />
             <div class="lightbox-caption">
                 <h3 id="lightbox-title"></h3>
