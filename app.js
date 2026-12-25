@@ -120,6 +120,7 @@
        ---------------------------------------------------------------------- */
     function trackRealLoadingProgress(onDone) {
         const criticalAssets = [
+            './robo-team.png',
             './jec-resolve-app.png',
             './robo-close-up.png',
             './door-lock.png',
@@ -235,6 +236,7 @@
     window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             if (isIntroActive) finishIntro();
+            closeAllModals();
             if (siteNav?.classList.contains('is-open')) {
                 siteNav.classList.remove('is-open');
                 menuToggle?.setAttribute('aria-expanded', 'false');
@@ -415,19 +417,333 @@
     });
 
     /* ----------------------------------------------------------------------
-       Contact Form Feedback
+       Clipboard helper (navigator.clipboard with textarea fallback)
        ---------------------------------------------------------------------- */
+    function copyText(text, onSuccess) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(onSuccess).catch(() => fallbackCopy(text, onSuccess));
+        } else {
+            fallbackCopy(text, onSuccess);
+        }
+    }
+
+    function fallbackCopy(text, onSuccess) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+            document.execCommand('copy');
+            onSuccess();
+        } catch (err) {
+            // Ignore copy failure silently
+        }
+        document.body.removeChild(ta);
+    }
+
+    /* ----------------------------------------------------------------------
+       Modal System (Project Case-Study Modal + Certificate/Photo Lightbox)
+       ---------------------------------------------------------------------- */
+    const caseModal = document.getElementById('case-modal');
+    const lightboxModal = document.getElementById('lightbox-modal');
+    let lastFocused = null;
+
+    function openModal(modal) {
+        if (!modal) return;
+        lastFocused = document.activeElement;
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        const closeBtn = modal.querySelector('.modal-close');
+        closeBtn?.focus?.();
+    }
+
+    function closeAllModals() {
+        let closedAny = false;
+        [caseModal, lightboxModal].forEach((m) => {
+            if (m && !m.hidden) {
+                m.hidden = true;
+                closedAny = true;
+            }
+        });
+        if (closedAny) {
+            document.body.style.overflow = '';
+            lastFocused?.focus?.();
+            lastFocused = null;
+        }
+    }
+
+    document.querySelectorAll('[data-close-modal]').forEach((el) => {
+        el.addEventListener('click', closeAllModals);
+    });
+
+    /* Real project case-study data sourced strictly from repo README, GitHub & CV */
+    const CASE_STUDIES = {
+        'jec-resolve': {
+            eyebrow: '01 · 1st Prize · Code Kumbh 2.0',
+            title: 'JEC-Resolve',
+            goal: 'Replace opaque, slow college complaint processes with a transparent grievance workflow where every issue can be submitted, assigned, and tracked end to end.',
+            build: 'Built from scratch during a 24-hour hackathon at Jabalpur Engineering College with Team The Code Matrix. Uses React.js with role-based access control (RBAC) across separate Student, Faculty, and Admin views backed by centralized persistent storage.',
+            highlights: [
+                'Automated unique tracking ID generated for every submitted grievance',
+                'Real-time status progression from submission to resolution',
+                'Dedicated RBAC dashboards for Students, Faculty, and Administrators',
+                'Won 1st Prize in Best in Open Innovation at Code Kumbh 2.0',
+            ],
+            stack: ['React.js', 'RBAC', 'Database design', 'Vercel'],
+            images: [{ src: './jec-resolve-app.png', alt: 'JEC-Resolve grievance management web platform UI' }],
+            links: [
+                { label: 'Live Demo ↗', href: 'https://omcodes-forcodekumb-hh.vercel.app/', style: 'paper-btn btn-orange btn-small' },
+                { label: 'GitHub Repo ↗', href: 'https://github.com/omcodes16/omcodesFORCODEKUMBHh', style: 'paper-btn btn-yellow btn-small' },
+                {
+                    label: 'Win Proof →',
+                    href: 'https://www.linkedin.com/posts/om-giri-goswami-7b03a8374_openinnovation-firsthackathon-webdevelopment-activity-7438593608766615552-pN-e?utm_source=share&utm_medium=member_desktop&rcm=ACoAAFybSHQBva5Jjva8Ivu5Jlzv5AxXG4ve4-4',
+                    style: 'text-link',
+                },
+            ],
+        },
+        'robo-race': {
+            eyebrow: '02 · Robotics · INERTIA 2.0',
+            title: 'Kinetic Showdown Robo Race',
+            goal: 'Engineer a fast, agile wireless racing car capable of tight turns and responsive control on a competitive tech-fest track.',
+            build: 'Powered by an ESP32 microcontroller paired with an L298N dual H-bridge motor driver and HC-05 Bluetooth module. Custom C++ firmware applies PWM speed modulation and differential steering to tune acceleration and cornering.',
+            highlights: [
+                'Real-time Bluetooth command execution with tuned motor response',
+                'PWM speed regulation for smooth acceleration and braking',
+                'Differential steering for sharp competitive turns',
+                'Custom reinforced chassis field-tested for rough track obstacles',
+            ],
+            stack: ['ESP32', 'L298N Driver', 'HC-05 Bluetooth', 'C++', 'PWM'],
+            images: [
+                { src: './robo-close-up.png', alt: 'Close-up of ESP32 robotic race car hardware' },
+                { src: './robo-team.png', alt: 'Om Giri Goswami holding the custom RC robo car' },
+                { src: './robo-build.png', alt: 'Exposed ESP32 and L298N wiring inside chassis during outdoor testing' },
+            ],
+            requestTopic: 'Kinetic Showdown Robo Race schematics & C++ code',
+        },
+        'door-lock': {
+            eyebrow: '03 · Embedded Security · Arduino',
+            title: 'Smart Door Lock System',
+            goal: 'Build a reliable, standalone PIN-authenticated door lock controller that keeps working and remembers passwords even after power cuts.',
+            build: 'Arduino (ATmega328P) reads debounced entries from a 4×4 matrix keypad, guides users via a 16×2 I2C LCD display, verifies passwords stored in non-volatile EEPROM memory, and actuates a solenoid/servo lock mechanism.',
+            highlights: [
+                'Multi-digit PIN authentication with debounced matrix keypad logic',
+                'EEPROM persistence keeps stored credentials safe across power loss',
+                'Clear real-time feedback on a 16×2 I2C LCD module',
+                'Complete end-to-end hardware + C++ firmware integration',
+            ],
+            stack: ['Arduino ATmega328P', '4×4 Keypad', 'I2C LCD', 'EEPROM', 'C++'],
+            images: [{ src: './door-lock.png', alt: 'Arduino Smart Door Lock System prototype' }],
+            requestTopic: 'Smart Door Lock System wiring & Arduino code',
+        },
+        hygiene: {
+            eyebrow: '04 · IoT Automation · Arduino',
+            title: 'Non-Contact Hygiene System',
+            goal: 'Eliminate physical contact at shared dispensers in schools, hospitals, and public spaces using affordable sensing hardware.',
+            build: 'An Arduino ATmega328P continuously reads an ultrasonic proximity detector calibrated for a 5–10 cm trigger window. Noise-filtering logic ignores stray spikes before actuating a servo motor / solenoid valve for instant dispensing.',
+            highlights: [
+                'Hands-free 5–10 cm detection window for reliable activation',
+                'Software noise filtering cuts down accidental false triggers',
+                'Immediate servo/solenoid response on hand detection',
+                'Designed for real-world deployment in shared public spaces',
+            ],
+            stack: ['Arduino ATmega328P', 'Ultrasonic Sensor', 'Servo / Solenoid', 'C'],
+            images: [{ src: './hygiene.png', alt: 'Non-Contact Hygiene System ultrasonic sensor prototype' }],
+            requestTopic: 'Non-Contact Hygiene System circuit & C code',
+        },
+    };
+
+    function prefillContact(topic) {
+        closeAllModals();
+        const contactSection = document.getElementById('contact');
+        const msgInput = document.getElementById('contact-message');
+        if (msgInput) {
+            msgInput.value = `Hey Om, I saw your portfolio and would love to see the ${topic}.`;
+        }
+        contactSection?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+        window.setTimeout(() => msgInput?.focus?.(), 450);
+    }
+
+    function openCaseStudy(id) {
+        const data = CASE_STUDIES[id];
+        if (!data || !caseModal) return;
+
+        const imgEl = document.getElementById('case-image');
+        const thumbsEl = document.getElementById('case-thumbs');
+        const eyebrowEl = document.getElementById('case-eyebrow');
+        const titleEl = document.getElementById('case-title');
+        const goalEl = document.getElementById('case-goal');
+        const buildEl = document.getElementById('case-build');
+        const highlightsEl = document.getElementById('case-highlights');
+        const stackEl = document.getElementById('case-stack');
+        const actionsEl = document.getElementById('case-actions');
+
+        if (eyebrowEl) eyebrowEl.textContent = data.eyebrow;
+        if (titleEl) titleEl.textContent = data.title;
+        if (goalEl) goalEl.textContent = data.goal;
+        if (buildEl) buildEl.textContent = data.build;
+
+        if (imgEl && data.images.length) {
+            imgEl.src = data.images[0].src;
+            imgEl.alt = data.images[0].alt;
+        }
+
+        if (thumbsEl) {
+            thumbsEl.replaceChildren();
+            if (data.images.length > 1) {
+                thumbsEl.hidden = false;
+                data.images.forEach((photo, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `case-thumb-btn${idx === 0 ? ' is-active' : ''}`;
+                    btn.setAttribute('aria-label', `View photo ${idx + 1}: ${photo.alt}`);
+                    const thumbImg = document.createElement('img');
+                    thumbImg.src = photo.src;
+                    thumbImg.alt = '';
+                    btn.appendChild(thumbImg);
+                    btn.addEventListener('click', () => {
+                        if (imgEl) {
+                            imgEl.src = photo.src;
+                            imgEl.alt = photo.alt;
+                        }
+                        thumbsEl.querySelectorAll('.case-thumb-btn').forEach((b) => b.classList.remove('is-active'));
+                        btn.classList.add('is-active');
+                    });
+                    thumbsEl.appendChild(btn);
+                });
+            } else {
+                thumbsEl.hidden = true;
+            }
+        }
+
+        if (highlightsEl) {
+            highlightsEl.replaceChildren();
+            data.highlights.forEach((line) => {
+                const li = document.createElement('li');
+                li.textContent = line;
+                highlightsEl.appendChild(li);
+            });
+        }
+
+        if (stackEl) {
+            stackEl.replaceChildren();
+            data.stack.forEach((item) => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                stackEl.appendChild(li);
+            });
+        }
+
+        if (actionsEl) {
+            actionsEl.replaceChildren();
+            if (data.links) {
+                data.links.forEach((link) => {
+                    const a = document.createElement('a');
+                    a.href = link.href;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    a.className = link.style;
+                    a.textContent = link.label;
+                    actionsEl.appendChild(a);
+                });
+            }
+            if (data.requestTopic) {
+                const reqBtn = document.createElement('button');
+                reqBtn.type = 'button';
+                reqBtn.className = 'paper-btn btn-orange btn-small';
+                reqBtn.textContent = 'Request schematics / code →';
+                reqBtn.addEventListener('click', () => prefillContact(data.requestTopic));
+                actionsEl.appendChild(reqBtn);
+
+                const ghLink = document.createElement('a');
+                ghLink.href = 'https://github.com/omcodes16';
+                ghLink.target = '_blank';
+                ghLink.rel = 'noopener noreferrer';
+                ghLink.className = 'text-link';
+                ghLink.textContent = 'GitHub profile ↗';
+                actionsEl.appendChild(ghLink);
+            }
+        }
+
+        openModal(caseModal);
+    }
+
+    document.querySelectorAll('[data-case]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+            const id = trigger.getAttribute('data-case');
+            if (id) openCaseStudy(id);
+        });
+    });
+
+    /* Lightbox triggers for Win photos & Anthropic Certificates */
+    document.querySelectorAll('.lightbox-trigger').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+            const src = trigger.getAttribute('data-lightbox-src');
+            const title = trigger.getAttribute('data-lightbox-title') || '';
+            const meta = trigger.getAttribute('data-lightbox-meta') || '';
+            const imgEl = document.getElementById('lightbox-img');
+            const titleEl = document.getElementById('lightbox-title');
+            const metaEl = document.getElementById('lightbox-meta');
+            if (!src || !imgEl) return;
+            imgEl.src = src;
+            imgEl.alt = title;
+            if (titleEl) titleEl.textContent = title;
+            if (metaEl) metaEl.textContent = meta;
+            openModal(lightboxModal);
+        });
+    });
+
+    /* ----------------------------------------------------------------------
+       Real Email Copy + mailto Contact Form (with Copy Message fallback)
+       ---------------------------------------------------------------------- */
+    const CONTACT_EMAIL = 'omgiri68649@gmail.com';
+    const copyEmailBtn = document.getElementById('copy-email-btn');
+
+    copyEmailBtn?.addEventListener('click', () => {
+        copyText(CONTACT_EMAIL, () => {
+            copyEmailBtn.textContent = 'Copied!';
+            copyEmailBtn.classList.add('is-copied');
+            window.setTimeout(() => {
+                copyEmailBtn.textContent = 'Copy email';
+                copyEmailBtn.classList.remove('is-copied');
+            }, 1800);
+        });
+    });
+
     contactForm?.addEventListener('submit', (e) => {
         e.preventDefault();
         if (!contactForm.checkValidity()) {
             contactForm.reportValidity();
             return;
         }
-        const nameInput = document.getElementById('contact-name');
-        const sender = nameInput?.value?.trim() || 'friend';
+        const name = document.getElementById('contact-name')?.value?.trim() || 'Visitor';
+        const email = document.getElementById('contact-email')?.value?.trim() || '';
+        const message = document.getElementById('contact-message')?.value?.trim() || '';
+
+        const subject = `Portfolio message from ${name}`;
+        const body = `Hi Om,\n\n${message}\n\n— ${name}\nReply to: ${email}`;
+        const mailtoUrl = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+        window.location.href = mailtoUrl;
+
         if (formStatus) {
-            formStatus.textContent = `Stamped! Thanks, ${sender} — reach out directly on LinkedIn or GitHub for the fastest reply.`;
+            formStatus.replaceChildren();
+            const text = document.createElement('span');
+            text.textContent = `Opening your email app to send to ${CONTACT_EMAIL}. No app? `;
+            const copyMsgBtn = document.createElement('button');
+            copyMsgBtn.type = 'button';
+            copyMsgBtn.className = 'copy-chip';
+            copyMsgBtn.textContent = 'Copy message';
+            copyMsgBtn.addEventListener('click', () => {
+                copyText(`${subject}\n\n${body}`, () => {
+                    copyMsgBtn.textContent = 'Copied!';
+                    copyMsgBtn.classList.add('is-copied');
+                });
+            });
+            formStatus.appendChild(text);
+            formStatus.appendChild(copyMsgBtn);
         }
-        contactForm.reset();
     });
 })();

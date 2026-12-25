@@ -1962,8 +1962,8 @@ html[data-intro="settling"] .project-strip-wrap {
 
 @media (max-width: 980px) {
     :root {
-        --book-w: min(40vw, 190px);
-        --book-h: calc(var(--book-w) * 1.35);
+        --book-w: min(41vw, 190px);
+        --book-h: calc(var(--book-w) * 1.46);
     }
 
     .hero {
@@ -1994,7 +1994,7 @@ html[data-intro="settling"] .project-strip-wrap {
 
     .book-column {
         width: 100%;
-        min-height: calc(var(--book-h) + 84px);
+        min-height: calc(var(--book-h) + 92px);
     }
 
     .cover-inner {
@@ -2008,39 +2008,44 @@ html[data-intro="settling"] .project-strip-wrap {
     }
 
     .left-polaroid {
-        margin-top: 4px;
+        margin-top: 2px;
         padding: 3px 3px 4px;
     }
 
     .left-polaroid-art,
     .left-polaroid-art .cut-svg {
-        max-height: 58px;
+        height: 70px;
+        max-height: 70px;
     }
 
     .left-polaroid-cap {
-        font-size: 0.8rem;
+        font-size: 0.78rem;
         margin-top: 2px;
     }
 
+    .left-note-stack {
+        gap: 4px;
+    }
+
     .left-note {
-        padding: 4px 6px;
+        padding: 3px 6px;
     }
 
     .left-note strong {
-        font-size: 0.62rem;
+        font-size: 0.6rem;
     }
 
     .left-note span {
-        font-size: 0.54rem;
+        font-size: 0.52rem;
     }
 
     .page-chapter {
-        font-size: 1rem;
+        font-size: 0.96rem;
     }
 
     .page-left-footer,
     .page-right-footer {
-        font-size: 0.56rem;
+        font-size: 0.54rem;
     }
 
     .sticker-layer {
@@ -2149,6 +2154,411 @@ html[data-intro="settling"] .project-strip-wrap {
         bottom: 16px;
         padding: 8px 14px;
         font-size: 0.85rem;
+    }
+}
+
+/* ==========================================================================
+   9.5/10 Polish: Real Polaroid Photo, Book Hint, More Work, Email Row,
+   Case-Study Modal & Lightbox (strictly flat cut paper, transform/opacity)
+   ========================================================================== */
+
+.polaroid-photo {
+    width: 100%;
+    height: 112px;
+    object-fit: cover;
+    object-position: 50% 18%;
+    display: block;
+}
+
+.left-polaroid-art {
+    height: 112px;
+    max-height: 112px;
+}
+
+.book-hint {
+    position: absolute;
+    bottom: -24px;
+    left: 50%;
+    transform: translate3d(-50%, 0, 0) rotate(-1deg);
+    margin: 0;
+    font-family: var(--font-hand);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--yellow);
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+}
+
+html[data-intro="loading"] .book-hint,
+html[data-intro="opening"] .book-hint,
+html[data-intro="unfolding"] .book-hint {
+    opacity: 0;
+}
+
+.project-media-btn {
+    padding: 0;
+    width: 100%;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.16s ease;
+}
+
+.project-media-btn:hover {
+    transform: scale(1.015);
+}
+
+.more-work-strip {
+    margin-top: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 22px 26px;
+    transform: rotate(-0.4deg);
+}
+
+.more-work-copy {
+    max-width: 620px;
+}
+
+.more-work-tag {
+    display: inline-block;
+    padding: 4px 10px;
+    margin-bottom: 8px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background-color: var(--blue);
+    color: var(--white);
+    border: 2px solid var(--black);
+    border-radius: 6px;
+}
+
+.more-work-copy h3 {
+    margin: 0 0 6px;
+    font-size: 1.45rem;
+    font-weight: 800;
+}
+
+.more-work-copy p {
+    margin: 0;
+    font-size: 0.96rem;
+    line-height: 1.5;
+}
+
+.more-work-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+}
+
+.certs-head {
+    margin-bottom: 18px;
+    align-items: center;
+}
+
+.certs-head .sub-heading {
+    margin-bottom: 0;
+}
+
+.click-hint {
+    font-family: var(--font-hand);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--yellow);
+}
+
+.lightbox-trigger {
+    width: 100%;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    display: block;
+}
+
+.cert-card.lightbox-trigger {
+    padding: 12px;
+    background-color: var(--white);
+    border: 4px solid var(--white);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--black);
+}
+
+.email-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.email-link {
+    font-weight: 800;
+    font-size: 1.02rem;
+    color: var(--blue);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 2px;
+}
+
+.copy-chip {
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--black);
+    background-color: var(--yellow);
+    border: 2.5px solid var(--black);
+    border-radius: 999px;
+    box-shadow: 2px 2px 0 var(--black);
+    cursor: pointer;
+    transition: transform 0.14s ease;
+}
+
+.copy-chip:hover {
+    transform: translate3d(-1px, -2px, 0);
+}
+
+.copy-chip.is-copied {
+    background-color: var(--green);
+}
+
+.form-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Modals (Case-Study & Lightbox) */
+.paper-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.paper-modal[hidden] {
+    display: none;
+}
+
+.modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(17, 17, 17, 0.78);
+}
+
+.modal-sheet,
+.lightbox-sheet {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 920px;
+    max-height: 90svh;
+    overflow-y: auto;
+    border: 5px solid var(--white);
+    border-radius: 20px;
+    box-shadow: 10px 10px 0 var(--black);
+    color: var(--black);
+    padding: 26px;
+    transform: translate3d(0, 0, 0) scale(1);
+    animation: modal-pop 0.22s cubic-bezier(0.34, 1.48, 0.64, 1);
+}
+
+.modal-sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.lightbox-sheet {
+    max-width: 780px;
+    padding: 18px;
+}
+
+.lightbox-sheet img {
+    width: 100%;
+    max-height: 70svh;
+    object-fit: contain;
+    background-color: var(--blue);
+    border: 3px solid var(--black);
+    border-radius: 12px;
+}
+
+.lightbox-caption {
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.lightbox-caption h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.lightbox-caption p {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #3C3F52;
+}
+
+@keyframes modal-pop {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 18px, 0) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+.modal-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--white);
+    background-color: var(--orange);
+    border: 3px solid var(--black);
+    border-radius: 999px;
+    box-shadow: 3px 3px 0 var(--black);
+    cursor: pointer;
+    z-index: 4;
+    transition: transform 0.14s ease;
+}
+
+.modal-close:hover {
+    transform: translate3d(-1px, -2px, 0) rotate(8deg);
+}
+
+.case-media-wrap img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border: 3px solid var(--black);
+    border-radius: 12px;
+    background-color: var(--blue);
+}
+
+.case-thumbs {
+    margin-top: 10px;
+    display: flex;
+    gap: 8px;
+}
+
+.case-thumbs[hidden] {
+    display: none;
+}
+
+.case-thumb-btn {
+    padding: 0;
+    width: 68px;
+    height: 52px;
+    border: 3px solid var(--black);
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    opacity: 0.7;
+    transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.case-thumb-btn.is-active,
+.case-thumb-btn:hover {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0);
+}
+
+.case-thumb-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border: none;
+    border-radius: 0;
+}
+
+.case-title {
+    margin: 4px 0 14px;
+    font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+}
+
+.case-blocks {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.case-block strong {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--blue);
+}
+
+.case-block p {
+    margin: 2px 0 0;
+    font-size: 0.94rem;
+    line-height: 1.5;
+}
+
+.case-highlights {
+    margin: 0 0 14px;
+    padding-left: 18px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.55;
+}
+
+@media (max-width: 980px) {
+    .left-polaroid-art,
+    .polaroid-photo {
+        height: 62px;
+        max-height: 62px;
+    }
+
+    .book-column {
+        margin-bottom: 42px;
+    }
+
+    .book-hint {
+        bottom: -52px;
+        font-size: 0.96rem;
+    }
+
+    .modal-sheet {
+        grid-template-columns: 1fr;
+        padding: 20px;
     }
 }
 
