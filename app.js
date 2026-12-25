@@ -243,74 +243,77 @@
     }
 
     /* ----------------------------------------------------------------------
-       2. Build Flip Book Pages from data.js
-       Pages: photo & intro, 1 per project, semester track, skills,
-              achievements, contact
+       2. 3D Pop-Up Hardcover Folio Engine (data.js driven)
+          - Bespoke spreads for all 10 chapters
+          - Dynamic left/right fore-edge paper stacks
+          - Cursor spring-tilt, pop-up Z-layers, sheen sweep, riffle cascade
+          - Unified click + live horizontal drag-follow (WAAPI)
+          - Auto flip-through mode + optional Web Audio paper-flip SFX
+          - Headline keyword sync & interactive bookmark pull-tab
        ---------------------------------------------------------------------- */
     function buildBookPages() {
         const pages = [];
 
-        // Page 1: Photo & intro
+        // Ch 01: Portrait & editorial intro
         pages.push({
-            label: 'Intro',
+            kind: 'intro',
+            label: 'Profile',
+            chip: 'CHAPTER 01',
             image: DATA.profile.photo,
             imageAlt: DATA.profile.name,
-            isPortrait: true,
             title: DATA.profile.name,
-            text: `${DATA.profile.degree}, ${DATA.profile.college}, graduating ${DATA.profile.graduation}.`,
             target: '#about',
         });
 
-        // One page per project
-        DATA.projects.forEach((p) => {
+        // Ch 02–06: One bespoke showcase spread per project
+        DATA.projects.forEach((p, idx) => {
             pages.push({
+                kind: 'project',
                 label: `Project ${p.number}`,
+                chip: `PG ${String(idx + 2).padStart(2, '0')}`,
                 image: p.image,
                 imageAlt: p.imageAlt,
                 title: p.title,
+                badge: p.badge || '',
                 text: `${p.shortSummary} Role: ${p.role}.`,
+                tools: p.tools.slice(0, 4),
                 target: `#project-${p.id}`,
             });
         });
 
-        // Semester track page
+        // Ch 07: Visual B.Tech Journey mini-roadmap
         pages.push({
+            kind: 'journey',
             label: 'Journey',
+            chip: 'PG 07',
             title: 'My B.Tech Journey',
-            list: [
-                'Sem 1–2: Done',
-                'Sem 3: You are here',
-                'Sem 4: Starting next',
-                'Sem 5–8: Graduation 2029',
-            ],
             target: '#about-journey',
         });
 
-        // Skills page
+        // Ch 08: Color-coded skills folder tabs
         pages.push({
+            kind: 'skills',
             label: 'Skills',
+            chip: 'PG 08',
             title: 'Toolkit',
-            list: DATA.skills.map((s) => `${s.group}: ${s.items.join(', ')}`),
             target: '#skills',
         });
 
-        // Achievements page
+        // Ch 09: Achievements ticket stack
         pages.push({
+            kind: 'awards',
             label: 'Awards',
+            chip: 'PG 09',
             title: 'Achievements',
-            list: DATA.achievements.map((a) => `${a.title} — ${a.detail}`),
             target: '#achievements',
         });
 
-        // Contact page
+        // Ch 10: Contact postcard with quick copy
         pages.push({
+            kind: 'contact',
             label: 'Contact',
+            chip: 'PG 10',
             title: "Let's connect",
-            list: [
-                'github.com/omcodes16',
-                'linkedin.com/in/omgirigoswami',
-                DATA.profile.email,
-            ],
             target: '#contact',
         });
 
@@ -320,19 +323,88 @@
     const bookPages = buildBookPages();
     let currentPageIdx = 0;
     let isFlipping = false;
+    let hintDismissed = false;
+    let sfxEnabled = false;
+    let audioCtx = null;
+    let autoPlayTimer = 0;
+    let autoPlayOn = false;
 
+    const flipbookStage = document.getElementById('flipbook-stage');
     const flipbook = document.getElementById('flipbook');
     const flipPageCurrent = document.getElementById('flip-page-current');
     const flipLeaf = document.getElementById('flip-leaf');
     const flipLeafFront = document.getElementById('flip-leaf-front');
     const flipLeafBack = document.getElementById('flip-leaf-back');
+    const flipCascade = document.getElementById('flip-cascade');
+    const flipShade = document.getElementById('flip-shade');
+    const flipSheen = document.getElementById('flip-sheen');
     const bookPrevBtn = document.getElementById('book-prev');
     const bookNextBtn = document.getElementById('book-next');
     const cornerPrev = document.getElementById('corner-prev');
     const cornerNext = document.getElementById('corner-next');
     const bookCounter = document.getElementById('book-counter');
-    const flipShade = document.getElementById('flip-shade');
     const bookDotsWrap = document.getElementById('book-dots');
+    const bookHint = document.getElementById('book-hint');
+    const bookAutoplayBtn = document.getElementById('book-autoplay');
+    const bookSfxBtn = document.getElementById('book-sfx');
+    const bookRibbonTab = document.getElementById('book-ribbon-tab');
+    const viewport = document.getElementById('flipbook-viewport');
+
+    /* Procedural soft paper-flip swoosh via Web Audio (zero external assets) */
+    function playPaperFlipSound(heavy = false) {
+        if (!sfxEnabled) return;
+        try {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                audioCtx = new AC();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const dur = heavy ? 0.22 : 0.14;
+            const bufferSize = Math.floor(audioCtx.sampleRate * dur);
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                const env = Math.sin((i / bufferSize) * Math.PI);
+                data[i] = (Math.random() * 2 - 1) * env * 0.24;
+            }
+            const src = audioCtx.createBufferSource();
+            src.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(heavy ? 900 : 1200, audioCtx.currentTime);
+            filter.frequency.exponentialRampToValueAtTime(420, audioCtx.currentTime + dur);
+            filter.Q.value = 0.8;
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.28, audioCtx.currentTime + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            src.start();
+        } catch (e) {
+            // Audio blocked or unsupported — fail silently
+        }
+    }
+
+    function dismissHint() {
+        if (hintDismissed) return;
+        hintDismissed = true;
+        bookHint?.classList.add('is-dismissed');
+    }
+
+    function updateStackThickness(idx) {
+        if (!flipbook) return;
+        const maxIdx = Math.max(1, bookPages.length - 1);
+        const left = idx / maxIdx;
+        const right = 1 - left;
+        flipbook.style.setProperty('--stack-left', left.toFixed(3));
+        flipbook.style.setProperty('--stack-right', right.toFixed(3));
+    }
 
     function buildBookDots() {
         if (!bookDotsWrap) return;
@@ -342,7 +414,11 @@
             dot.type = 'button';
             dot.setAttribute('role', 'tab');
             dot.setAttribute('aria-label', `Go to page ${idx + 1}: ${p.title}`);
-            dot.addEventListener('click', () => goToPage(idx));
+            dot.title = `${idx + 1}. ${p.title}`;
+            dot.addEventListener('click', () => {
+                stopAutoPlay();
+                goToPage(idx);
+            });
             bookDotsWrap.appendChild(dot);
         });
     }
@@ -350,91 +426,250 @@
     function populateLeafBack(idx) {
         if (!flipLeafBack) return;
         const p = bookPages[idx];
-        flipLeafBack.replaceChildren(
-            el('span', 'flip-back-label', p ? p.label : ''),
-            el('strong', 'flip-back-title', p ? p.title : '')
-        );
+        const plate = el('div', 'flip-back-plate');
+        plate.appendChild(el('span', 'flip-back-num', p ? p.chip : ''));
+        plate.appendChild(el('span', 'flip-back-label', p ? p.label : ''));
+        plate.appendChild(el('strong', 'flip-back-title', p ? p.title : ''));
+        flipLeafBack.replaceChildren(plate);
+    }
+
+    function makeReadMoreLink(page, label = 'Read more') {
+        const link = el('a', 'page-readmore pop-layer pop-z-2', label);
+        link.href = page.target;
+        link.addEventListener('click', (e) => {
+            stopAutoPlay();
+            launchFromBook(e, page);
+        });
+        return link;
     }
 
     function populatePage(container, idx) {
         const page = bookPages[idx];
         if (!container || !page) return;
         container.replaceChildren();
+        container.classList.remove('is-popped');
 
+        // Shared editorial header bar
         const meta = el('div', 'page-meta');
-        meta.appendChild(el('span', '', idx === 0 ? 'Profile' : page.label));
-        const badge = el('span', 'page-badge-chip', idx === 0 ? 'CHAPTER 01' : `PG ${String(idx + 1).padStart(2, '0')}`);
-        meta.appendChild(badge);
+        meta.appendChild(el('span', '', page.label));
+        meta.appendChild(el('span', 'page-badge-chip pop-layer pop-z-2', page.chip));
         container.appendChild(meta);
 
-        // Bespoke two-column editorial Front Page (edge-to-edge vertical portrait!)
-        if (idx === 0) {
+        // Ch 01: Editorial Portrait Intro
+        if (page.kind === 'intro') {
             const grid = el('div', 'intro-page-grid');
 
-            const photoBox = el('div', 'intro-page-photo');
+            const photoBox = el('div', 'intro-page-photo pop-layer pop-z-1');
             const img = document.createElement('img');
             img.src = page.image;
             img.alt = page.imageAlt || page.title;
             img.draggable = false;
             photoBox.appendChild(img);
+            photoBox.appendChild(el('span', 'intro-photo-tag', `${DATA.profile.collegeShort} · ${DATA.profile.graduation}`));
 
             const info = el('div', 'intro-page-info');
-            const nameHeading = el('h3', 'intro-page-name');
+            const nameHeading = el('h3', 'intro-page-name pop-layer pop-z-2');
             nameHeading.appendChild(document.createTextNode('Om Giri'));
             nameHeading.appendChild(document.createElement('br'));
             nameHeading.appendChild(document.createTextNode('Goswami'));
 
-            const facts = el('ul', 'intro-page-facts');
+            const facts = el('ul', 'intro-page-facts pop-layer pop-z-1');
             facts.appendChild(el('li', '', DATA.profile.degree));
             facts.appendChild(el('li', '', DATA.profile.collegeShort));
             facts.appendChild(el('li', '', `Class of ${DATA.profile.graduation}`));
 
-            const link = el('a', 'page-readmore', 'Read more');
-            link.href = page.target;
-            link.addEventListener('click', (e) => launchFromBook(e, page));
-
+            const stamp = el('span', 'intro-mini-stamp pop-layer pop-z-3', 'Web · AI · Robotics');
+            const link = makeReadMoreLink(page);
             const hint = el('p', 'intro-page-hint', 'flip or swipe to explore →');
 
-            info.appendChild(nameHeading);
-            info.appendChild(facts);
-            info.appendChild(link);
-            info.appendChild(hint);
-
-            grid.appendChild(photoBox);
-            grid.appendChild(info);
+            info.append(nameHeading, facts, stamp, link, hint);
+            grid.append(photoBox, info);
             container.appendChild(grid);
             return;
         }
 
-        if (page.image) {
+        // Ch 02–06: Project Easel Spread
+        if (page.kind === 'project') {
+            const mediaWrap = el('div', 'proj-page-media-wrap pop-layer pop-z-1');
             const media = el('div', 'page-media');
             const img = document.createElement('img');
             img.src = page.image;
             img.alt = page.imageAlt || page.title;
             img.draggable = false;
             media.appendChild(img);
-            container.appendChild(media);
-        }
+            mediaWrap.appendChild(media);
+            if (page.badge) {
+                mediaWrap.appendChild(el('span', 'proj-pop-badge pop-layer pop-z-3', page.badge));
+            }
+            container.appendChild(mediaWrap);
 
-        container.appendChild(el('h3', 'page-title', page.title));
+            const head = el('div', 'proj-page-head');
+            head.appendChild(el('h3', 'page-title pop-layer pop-z-2', page.title));
+            container.appendChild(head);
 
-        if (page.text) {
             container.appendChild(el('p', 'page-text', page.text));
+
+            const toolsUl = el('ul', 'page-tools-row pop-layer pop-z-1');
+            page.tools.forEach((t) => toolsUl.appendChild(el('li', '', t)));
+            container.appendChild(toolsUl);
+
+            const foot = el('div', 'page-footer-row');
+            foot.appendChild(makeReadMoreLink(page, 'Open case →'));
+            container.appendChild(foot);
+            return;
         }
 
-        if (page.list) {
-            const ul = el('ul', 'page-list');
-            page.list.forEach((item) => ul.appendChild(el('li', '', item)));
-            container.appendChild(ul);
+        // Ch 07: Visual Journey Mini-Roadmap
+        if (page.kind === 'journey') {
+            container.appendChild(el('h3', 'page-title pop-layer pop-z-2', page.title));
+            const grid = el('div', 'book-journey-grid pop-layer pop-z-1');
+            DATA.semesters.forEach((s) => {
+                const tile = el('div', `book-sem-tile is-${s.status}`);
+                tile.appendChild(el('strong', '', s.sem));
+                tile.appendChild(el('span', '', s.status === 'current' ? 'NOW' : s.status === 'completed' ? 'Done' : s.status === 'next' ? 'Next' : 'Plan'));
+                grid.appendChild(tile);
+            });
+            container.appendChild(grid);
+            container.appendChild(el('p', 'book-journey-note pop-layer pop-z-2', 'Currently in Sem 3 at JEC Jabalpur · Graduating 2029.'));
+            const foot = el('div', 'page-footer-row');
+            foot.appendChild(makeReadMoreLink(page, 'View roadmap →'));
+            container.appendChild(foot);
+            return;
         }
 
-        const link = el('a', 'page-readmore', 'Read more');
-        link.href = page.target;
-        link.addEventListener('click', (e) => launchFromBook(e, page));
-        container.appendChild(link);
+        // Ch 08: Color-Coded Skills Folder Tabs
+        if (page.kind === 'skills') {
+            container.appendChild(el('h3', 'page-title pop-layer pop-z-2', page.title));
+            const stack = el('div', 'book-skills-stack');
+            const colorMap = {
+                'card-yellow': 'tab-yellow',
+                'card-orange': 'tab-orange',
+                'card-green': 'tab-green',
+                'card-white': 'tab-white',
+            };
+            DATA.skills.forEach((s, i) => {
+                const tab = el('div', `book-skill-tab ${colorMap[s.color] || 'tab-white'} pop-layer pop-z-${(i % 2) + 1}`);
+                tab.appendChild(el('strong', '', s.group));
+                tab.appendChild(el('span', '', s.items.join(' · ')));
+                stack.appendChild(tab);
+            });
+            container.appendChild(stack);
+            const foot = el('div', 'page-footer-row');
+            foot.appendChild(makeReadMoreLink(page, 'All skills →'));
+            container.appendChild(foot);
+            return;
+        }
+
+        // Ch 09: Achievements Ticket Stack
+        if (page.kind === 'awards') {
+            container.appendChild(el('h3', 'page-title pop-layer pop-z-2', page.title));
+            const list = el('div', 'book-awards-list');
+            DATA.achievements.forEach((a) => {
+                const row = el('div', 'book-award-ticket pop-layer pop-z-1');
+                row.appendChild(el('span', 'book-award-num', a.num));
+                const copy = el('div', 'book-award-copy');
+                copy.appendChild(el('strong', '', a.title));
+                copy.appendChild(el('span', '', a.detail));
+                row.appendChild(copy);
+                list.appendChild(row);
+            });
+            container.appendChild(list);
+            const foot = el('div', 'page-footer-row');
+            foot.appendChild(makeReadMoreLink(page, 'View proofs →'));
+            container.appendChild(foot);
+            return;
+        }
+
+        // Ch 10: Contact Postcard
+        if (page.kind === 'contact') {
+            container.appendChild(el('h3', 'page-title pop-layer pop-z-2', page.title));
+            const card = el('div', 'book-postcard pop-layer pop-z-1');
+            card.appendChild(el('span', 'postcard-stamp pop-layer pop-z-3', 'Say Hi'));
+            card.appendChild(el('p', '', 'Open for web apps, AI tools, robotics builds & hackathons.'));
+
+            const links = el('div', 'book-contact-links');
+            const copyBtn = el('button', 'book-contact-chip');
+            copyBtn.type = 'button';
+            copyBtn.appendChild(el('span', '', DATA.profile.email));
+            const copyHint = el('span', '', 'COPY');
+            copyBtn.appendChild(copyHint);
+            copyBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                copyText(DATA.profile.email, () => {
+                    copyHint.textContent = 'COPIED!';
+                    window.setTimeout(() => { copyHint.textContent = 'COPY'; }, 1600);
+                });
+            });
+
+            const gh = el('a', 'book-contact-chip');
+            gh.href = DATA.profile.github;
+            gh.target = '_blank';
+            gh.rel = 'noopener noreferrer';
+            gh.append(el('span', '', 'github.com/omcodes16'), el('span', '', '↗'));
+
+            const li = el('a', 'book-contact-chip');
+            li.href = DATA.profile.linkedin;
+            li.target = '_blank';
+            li.rel = 'noopener noreferrer';
+            li.append(el('span', '', 'linkedin.com/in/omgirigoswami'), el('span', '', '↗'));
+
+            links.append(copyBtn, gh, li);
+            card.appendChild(links);
+            container.appendChild(card);
+
+            const foot = el('div', 'page-footer-row');
+            foot.appendChild(makeReadMoreLink(page, 'Write a message →'));
+            container.appendChild(foot);
+        }
     }
 
-    /* Showstopper: Pop a cut-paper sheet straight OUT of the book and guide the visitor to the target section/card */
+    function triggerPopUpLayers() {
+        if (!flipPageCurrent) return;
+        flipPageCurrent.classList.remove('is-popped');
+        if (prefersReducedMotion) return;
+        window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+                flipPageCurrent.classList.add('is-popped');
+            });
+        });
+    }
+
+    /* Multi-sheet riffle cascade when jumping 2+ chapters! */
+    function runRiffleCascade(forward, steps) {
+        if (!flipCascade || prefersReducedMotion) return;
+        flipCascade.replaceChildren();
+        const count = Math.min(4, Math.max(1, steps - 1));
+        const colors = ['#FFD23F', '#19B88A', '#FF5A36', '#FFFFFF'];
+
+        for (let i = 0; i < count; i++) {
+            const sheet = el('div', 'cascade-leaf');
+            sheet.style.backgroundColor = colors[i % colors.length];
+            flipCascade.appendChild(sheet);
+
+            const delay = i * 52;
+            const kfs = forward
+                ? [
+                      { transform: 'rotateY(0deg) translateZ(1px)', opacity: 0.96, offset: 0 },
+                      { transform: 'rotateY(-85deg) translateZ(42px)', opacity: 1, offset: 0.45 },
+                      { transform: 'rotateY(-172deg) translateZ(0px)', opacity: 0, offset: 1 },
+                  ]
+                : [
+                      { transform: 'rotateY(-172deg) translateZ(0px)', opacity: 0.96, offset: 0 },
+                      { transform: 'rotateY(-85deg) translateZ(42px)', opacity: 1, offset: 0.45 },
+                      { transform: 'rotateY(0deg) translateZ(1px)', opacity: 0, offset: 1 },
+                  ];
+
+            const a = sheet.animate(kfs, {
+                duration: 360,
+                delay,
+                easing: 'cubic-bezier(0.22, 0.88, 0.3, 1)',
+                fill: 'both',
+            });
+            a.finished.catch(() => {}).finally(() => sheet.remove());
+        }
+    }
+
+    /* Showstopper: Pop a cut-paper sheet straight OUT of the book and guide the visitor to the target */
     let activeFlyEl = null;
     function launchFromBook(e, page) {
         const target = document.querySelector(page.target);
@@ -446,19 +681,17 @@
             return;
         }
 
-        // Clean up any previous flying sheet if clicked twice quickly
         if (activeFlyEl) {
             activeFlyEl.remove();
             activeFlyEl = null;
         }
 
-        const bookRect = document.getElementById('flipbook-viewport')?.getBoundingClientRect();
+        const bookRect = viewport?.getBoundingClientRect();
         if (!bookRect) {
             target.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
         }
 
-        // Build crisp flying cut-paper sheet from current page
         const sheet = el('div', 'fly-sheet');
         sheet.style.left = `${Math.round(bookRect.left)}px`;
         sheet.style.top = `${Math.round(bookRect.top)}px`;
@@ -483,18 +716,17 @@
         document.body.appendChild(sheet);
         activeFlyEl = sheet;
 
-        // Tactile recoil on the book itself as the card launches OUT of it!
+        // Tactile recoil on book
         flipbook?.animate(
             [
                 { transform: 'translate3d(0, 0, 0) scale(1)' },
-                { transform: 'translate3d(0, 7px, 0) scale(0.975)' },
-                { transform: 'translate3d(0, -3px, 0) scale(1.01)' },
+                { transform: 'translate3d(0, 8px, 0) scale(0.968)' },
+                { transform: 'translate3d(0, -4px, 0) scale(1.015)' },
                 { transform: 'translate3d(0, 0, 0) scale(1)' },
             ],
             { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
         );
 
-        // Compute destination offset relative to viewport center where scroll lands
         const targetIsCard = target.classList.contains('paper-card');
         const destCenterX = window.innerWidth * 0.5;
         const destCenterY = window.innerHeight * 0.42;
@@ -503,23 +735,20 @@
         const flyDx = Math.round(destCenterX - startCenterX);
         const flyDy = Math.round(destCenterY - startCenterY);
 
-        // Phase 1 (pop UP straight out of the book) -> Phase 2 (swoop into center as page scrolls) -> Phase 3 (stamp fade)
         const flyAnim = sheet.animate(
             [
-                { transform: 'translate3d(0, 0, 0) scale(0.94)', opacity: 1, offset: 0 },
-                { transform: 'translate3d(-16px, -46px, 0) scale(1.12)', opacity: 1, offset: 0.28 },
-                { transform: `translate3d(${flyDx}px, ${flyDy}px, 0) scale(0.92)`, opacity: 1, offset: 0.72 },
-                { transform: `translate3d(${flyDx}px, ${flyDy + 18}px, 0) scale(0.76)`, opacity: 0, offset: 1 },
+                { transform: 'perspective(1200px) translate3d(0, 0, 0) scale(0.94) rotateZ(0deg)', opacity: 1, offset: 0 },
+                { transform: 'perspective(1200px) translate3d(-18px, -50px, 60px) scale(1.1) rotateZ(-3deg)', opacity: 1, offset: 0.28 },
+                { transform: `perspective(1200px) translate3d(${flyDx}px, ${flyDy}px, 20px) scale(0.92) rotateZ(2deg)`, opacity: 1, offset: 0.72 },
+                { transform: `perspective(1200px) translate3d(${flyDx}px, ${flyDy + 18}px, 0) scale(0.76) rotateZ(0deg)`, opacity: 0, offset: 1 },
             ],
             { duration: 920, easing: 'cubic-bezier(0.22, 0.9, 0.28, 1)', fill: 'forwards' }
         );
 
-        // Trigger smooth scroll right as the card pops clear of the book
         window.setTimeout(() => {
             target.scrollIntoView({ behavior: 'smooth', block: targetIsCard ? 'center' : 'start' });
         }, 210);
 
-        // Stamp-highlight the destination card/section when the card arrives
         window.setTimeout(() => {
             target.classList.add('is-arrived');
             target.animate(
@@ -547,6 +776,7 @@
         if (bookNextBtn) bookNextBtn.disabled = currentPageIdx === bookPages.length - 1;
         if (cornerPrev) cornerPrev.disabled = currentPageIdx === 0;
         if (cornerNext) cornerNext.disabled = currentPageIdx === bookPages.length - 1;
+        updateStackThickness(currentPageIdx);
         if (bookDotsWrap) {
             Array.from(bookDotsWrap.children).forEach((dot, idx) => {
                 const active = idx === currentPageIdx;
@@ -556,35 +786,31 @@
         }
     }
 
-    function pulsePageEnter() {
-        if (!flipPageCurrent || prefersReducedMotion) return;
-        flipPageCurrent.animate(
+    function pulseBookAndRibbon(forward) {
+        if (prefersReducedMotion) return;
+        flipPageCurrent?.animate(
             [
-                { opacity: 0.6, transform: 'translate3d(14px, 0, 0) scale(0.97)' },
+                { opacity: 0.68, transform: 'translate3d(10px, 0, 0) scale(0.98)' },
                 { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
             ],
             { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
         );
-    }
-
-    function recoilBookOnFlip(forward) {
-        if (prefersReducedMotion) return;
-        flipbook?.animate(
+        bookRibbonTab?.animate(
             [
-                { transform: 'translate3d(0, 0, 0)' },
-                { transform: `translate3d(${forward ? '-4px' : '4px'}, 2px, 0)` },
-                { transform: 'translate3d(0, 0, 0)' },
+                { transform: 'rotate(0deg) translate3d(0, 0, 0)' },
+                { transform: `rotate(${forward ? '-12deg' : '12deg'}) translate3d(0, 7px, 0)` },
+                { transform: `rotate(${forward ? '6deg' : '-6deg'}) translate3d(0, 2px, 0)` },
+                { transform: 'rotate(0deg) translate3d(0, 0, 0)' },
             ],
-            { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+            { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
         );
-        const tab = flipbook?.querySelector('.flipbook-tab');
-        tab?.animate(
+        flipSheen?.animate(
             [
-                { transform: 'translate3d(0, 0, 0)' },
-                { transform: 'translate3d(0, 8px, 0)' },
-                { transform: 'translate3d(0, 0, 0)' },
+                { transform: `translate3d(${forward ? '260%' : '-120%'}, 0, 0)`, opacity: 0 },
+                { transform: 'translate3d(60%, 0, 0)', opacity: 0.42, offset: 0.45 },
+                { transform: `translate3d(${forward ? '-120%' : '260%'}, 0, 0)`, opacity: 0 },
             ],
-            { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+            { duration: 480, easing: 'ease-out' }
         );
     }
 
@@ -593,39 +819,42 @@
         const clamped = Math.max(0, Math.min(bookPages.length - 1, targetIdx));
         if (clamped === currentPageIdx) return;
 
-        // Cancel any in-flight animation cleanly so rapid Next clicks stay snappy!
+        dismissHint();
+
         if (activeFlipAnim) {
             activeFlipAnim.cancel();
             activeFlipAnim = null;
             isFlipping = false;
         }
 
+        const steps = Math.abs(clamped - currentPageIdx);
+        const forward = clamped > currentPageIdx;
+        const departingIdx = currentPageIdx;
+        currentPageIdx = clamped;
+
         if (prefersReducedMotion || !flipLeaf || !flipLeafFront || !flipLeafBack || !flipLeaf.animate) {
-            currentPageIdx = clamped;
             populatePage(flipPageCurrent, currentPageIdx);
             updateBookControls();
             return;
         }
 
-        const forward = clamped > currentPageIdx;
-        const departingIdx = currentPageIdx;
-        currentPageIdx = clamped;
         isFlipping = true;
-
+        playPaperFlipSound(steps >= 2);
         populatePage(flipLeafFront, departingIdx);
         populateLeafBack(clamped);
         populatePage(flipPageCurrent, clamped);
         updateBookControls();
-        recoilBookOnFlip(forward);
-        pulsePageEnter();
+        pulseBookAndRibbon(forward);
 
-        // Flat shadow pulse behind turning page
+        if (steps >= 2) {
+            runRiffleCascade(forward, steps);
+        }
+
         flipShade?.animate(
-            [{ opacity: 0 }, { opacity: 0.28, offset: 0.42 }, { opacity: 0 }],
-            { duration: 500, easing: 'ease-out' }
+            [{ opacity: 0 }, { opacity: 0.32, offset: 0.4 }, { opacity: 0 }],
+            { duration: 520, easing: 'ease-out' }
         );
 
-        // Guaranteed unmistakable 3D WAAPI page peel with lift!
         flipLeaf.style.opacity = '1';
         flipLeaf.style.transform = '';
         flipLeaf.className = 'flip-leaf';
@@ -633,19 +862,19 @@
         const keyframes = forward
             ? [
                   { transform: 'rotateY(0deg) translateZ(2px) scale(1)', offset: 0 },
-                  { transform: 'rotateY(-62deg) translateZ(52px) scale(1.03)', offset: 0.36 },
-                  { transform: 'rotateY(-138deg) translateZ(26px) scale(1.01)', offset: 0.74 },
+                  { transform: 'rotateY(-64deg) translateZ(58px) scale(1.03)', offset: 0.36 },
+                  { transform: 'rotateY(-136deg) translateZ(28px) scale(1.01)', offset: 0.74 },
                   { transform: 'rotateY(-174deg) translateZ(0px) scale(0.98)', offset: 1 },
               ]
             : [
                   { transform: 'rotateY(-174deg) translateZ(0px) scale(0.98)', offset: 0 },
-                  { transform: 'rotateY(-120deg) translateZ(48px) scale(1.02)', offset: 0.36 },
-                  { transform: 'rotateY(-46deg) translateZ(26px) scale(1.02)', offset: 0.74 },
+                  { transform: 'rotateY(-118deg) translateZ(54px) scale(1.02)', offset: 0.36 },
+                  { transform: 'rotateY(-46deg) translateZ(28px) scale(1.02)', offset: 0.74 },
                   { transform: 'rotateY(0deg) translateZ(0px) scale(1)', offset: 1 },
               ];
 
         const anim = flipLeaf.animate(keyframes, {
-            duration: 500,
+            duration: steps >= 2 ? 560 : 490,
             easing: 'cubic-bezier(0.22, 0.88, 0.3, 1)',
         });
         activeFlipAnim = anim;
@@ -658,47 +887,134 @@
                     flipLeaf.style.opacity = '0';
                     flipLeaf.style.transform = '';
                     isFlipping = false;
+                    triggerPopUpLayers();
                 }
             });
+    }
+
+    /* Auto Flip-Through Mode */
+    function stopAutoPlay() {
+        autoPlayOn = false;
+        if (autoPlayTimer) {
+            window.clearInterval(autoPlayTimer);
+            autoPlayTimer = 0;
+        }
+        if (bookAutoplayBtn) bookAutoplayBtn.setAttribute('aria-pressed', 'false');
+    }
+
+    function startAutoPlay() {
+        stopAutoPlay();
+        if (prefersReducedMotion) return;
+        autoPlayOn = true;
+        if (bookAutoplayBtn) bookAutoplayBtn.setAttribute('aria-pressed', 'true');
+        autoPlayTimer = window.setInterval(() => {
+            if (document.hidden || isFlipping) return;
+            const nextIdx = (currentPageIdx + 1) % bookPages.length;
+            goToPage(nextIdx);
+        }, 2800);
+    }
+
+    bookAutoplayBtn?.addEventListener('click', () => {
+        if (autoPlayOn) stopAutoPlay();
+        else {
+            goToPage((currentPageIdx + 1) % bookPages.length);
+            startAutoPlay();
+        }
+    });
+
+    bookSfxBtn?.addEventListener('click', () => {
+        sfxEnabled = !sfxEnabled;
+        bookSfxBtn.setAttribute('aria-pressed', String(sfxEnabled));
+        if (sfxEnabled) playPaperFlipSound(false);
+    });
+
+    // Hanging orange ribbon tab jumps straight to Contact spread!
+    bookRibbonTab?.addEventListener('click', () => {
+        stopAutoPlay();
+        goToPage(bookPages.length - 1);
+    });
+
+    // Cursor 3D spring-tilt on book stage
+    if (flipbookStage && flipbook && !prefersReducedMotion) {
+        flipbookStage.addEventListener('pointermove', (e) => {
+            if (trackingDrag || e.pointerType === 'touch') return;
+            const r = flipbookStage.getBoundingClientRect();
+            const nx = (e.clientX - r.left) / r.width - 0.5;
+            const ny = (e.clientY - r.top) / r.height - 0.5;
+            flipbook.classList.add('is-tilting');
+            flipbook.style.setProperty('--tilt-x', `${(-ny * 6.5).toFixed(2)}deg`);
+            flipbook.style.setProperty('--tilt-y', `${(nx * 7.5).toFixed(2)}deg`);
+        });
+        flipbookStage.addEventListener('pointerleave', () => {
+            flipbook.classList.remove('is-tilting');
+            flipbook.style.setProperty('--tilt-x', '0deg');
+            flipbook.style.setProperty('--tilt-y', '0deg');
+        });
     }
 
     buildBookDots();
     populatePage(flipPageCurrent, 0);
     updateBookControls();
+    triggerPopUpLayers();
 
-    bookPrevBtn?.addEventListener('click', () => goToPage(currentPageIdx - 1));
-    bookNextBtn?.addEventListener('click', () => goToPage(currentPageIdx + 1));
-    cornerPrev?.addEventListener('click', () => goToPage(currentPageIdx - 1));
-    cornerNext?.addEventListener('click', () => goToPage(currentPageIdx + 1));
+    bookPrevBtn?.addEventListener('click', () => { stopAutoPlay(); goToPage(currentPageIdx - 1); });
+    bookNextBtn?.addEventListener('click', () => { stopAutoPlay(); goToPage(currentPageIdx + 1); });
+    cornerPrev?.addEventListener('click', () => { stopAutoPlay(); goToPage(currentPageIdx - 1); });
+    cornerNext?.addEventListener('click', () => { stopAutoPlay(); goToPage(currentPageIdx + 1); });
+
+    // Hero headline keywords ("web apps" & "robots") peek chapters inside the book!
+    document.querySelectorAll('.hero-book-trigger').forEach((btn) => {
+        const targetPage = Number(btn.getAttribute('data-book-page'));
+        const peek = () => {
+            if (Number.isFinite(targetPage)) {
+                stopAutoPlay();
+                goToPage(targetPage);
+            }
+        };
+        btn.addEventListener('mouseenter', peek);
+        btn.addEventListener('click', peek);
+    });
 
     // Keyboard navigation when flip book is focused
     flipbook?.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowRight') {
             e.preventDefault();
+            stopAutoPlay();
             goToPage(currentPageIdx + 1);
         } else if (e.key === 'ArrowLeft') {
             e.preventDefault();
+            stopAutoPlay();
             goToPage(currentPageIdx - 1);
+        } else if (e.key === 'Home') {
+            e.preventDefault();
+            stopAutoPlay();
+            goToPage(0);
+        } else if (e.key === 'End') {
+            e.preventDefault();
+            stopAutoPlay();
+            goToPage(bookPages.length - 1);
         }
     });
 
-    // Live 3D horizontal drag-follow (vertical swipe & mouse wheel still scroll the page!)
-    const viewport = document.getElementById('flipbook-viewport');
+    // Unified live 3D horizontal drag-follow (vertical swipe & wheel still scroll page normally)
     let dragStartX = 0;
     let dragStartY = 0;
     let trackingDrag = false;
     let lockedHorizontal = false;
-    let dragDir = 0; // 1 = forward, -1 = backward
+    let dragDir = 0;
     let dragTarget = -1;
+    let currentAngle = 0;
 
     viewport?.addEventListener('pointerdown', (e) => {
         if (isFlipping || e.target.closest('a, button')) return;
+        stopAutoPlay();
         dragStartX = e.clientX;
         dragStartY = e.clientY;
         trackingDrag = true;
         lockedHorizontal = false;
         dragDir = 0;
         dragTarget = -1;
+        currentAngle = 0;
     });
 
     viewport?.addEventListener('pointermove', (e) => {
@@ -714,11 +1030,16 @@
                 dragTarget = -1;
                 return;
             }
+            dismissHint();
             viewport.classList.add('is-dragging');
+            flipbook?.classList.remove('is-tilting');
+            flipbook?.style.setProperty('--tilt-x', '0deg');
+            flipbook?.style.setProperty('--tilt-y', '0deg');
             if (!prefersReducedMotion && flipLeaf && flipLeafFront && flipLeafBack) {
                 populatePage(flipLeafFront, currentPageIdx);
                 populateLeafBack(dragTarget);
                 populatePage(flipPageCurrent, dragTarget);
+                flipLeaf.style.opacity = '1';
                 flipLeaf.className = 'flip-leaf is-dragging';
                 flipShade?.classList.add('is-active');
             }
@@ -726,9 +1047,10 @@
 
         if (lockedHorizontal && dragTarget !== -1 && !prefersReducedMotion && flipLeaf) {
             const width = Math.max(220, viewport.clientWidth);
-            const ratio = Math.max(0, Math.min(1, Math.abs(dx) / (width * 0.72)));
-            const angle = dragDir === 1 ? -ratio * 172 : -172 + ratio * 172;
-            flipLeaf.style.transform = `rotateY(${angle.toFixed(1)}deg)`;
+            const ratio = Math.max(0, Math.min(1, Math.abs(dx) / (width * 0.7)));
+            currentAngle = dragDir === 1 ? -ratio * 172 : -172 + ratio * 172;
+            const lift = Math.sin(ratio * Math.PI) * 34;
+            flipLeaf.style.transform = `rotateY(${currentAngle.toFixed(1)}deg) translateZ(${lift.toFixed(1)}px)`;
         }
     });
 
@@ -739,33 +1061,42 @@
         const dy = e.clientY - dragStartY;
         viewport?.classList.remove('is-dragging');
 
-        if (lockedHorizontal && dragTarget !== -1 && !prefersReducedMotion && flipLeaf) {
+        if (lockedHorizontal && dragTarget !== -1 && !prefersReducedMotion && flipLeaf && flipLeaf.animate) {
             const commit = Math.abs(dx) >= 52;
-            isFlipping = true;
-            flipLeaf.className = dragDir === 1 ? 'flip-leaf is-next' : 'flip-leaf is-prev';
             const finalTarget = commit ? dragTarget : currentPageIdx;
-            const endTransform = commit
-                ? dragDir === 1
-                    ? 'rotateY(-172deg)'
-                    : 'rotateY(0deg)'
-                : dragDir === 1
-                ? 'rotateY(0deg)'
-                : 'rotateY(-172deg)';
+            const endAngle = commit
+                ? dragDir === 1 ? -174 : 0
+                : dragDir === 1 ? 0 : -174;
 
-            window.requestAnimationFrame(() => {
-                flipLeaf.style.transform = endTransform;
-            });
-
-            window.setTimeout(() => {
+            if (commit) {
                 currentPageIdx = finalTarget;
-                populatePage(flipPageCurrent, currentPageIdx);
-                flipLeaf.className = 'flip-leaf';
-                flipLeaf.style.transform = '';
-                flipShade?.classList.remove('is-active');
-                if (commit) pulsePageEnter();
-                updateBookControls();
-                isFlipping = false;
-            }, 340);
+                updateBookControls(); // Instant counter & stack thickness update!
+                playPaperFlipSound(false);
+                pulseBookAndRibbon(dragDir === 1);
+            }
+
+            isFlipping = true;
+            const anim = flipLeaf.animate(
+                [
+                    { transform: `rotateY(${currentAngle.toFixed(1)}deg) translateZ(20px)` },
+                    { transform: `rotateY(${endAngle}deg) translateZ(0px)` },
+                ],
+                { duration: 300, easing: 'cubic-bezier(0.22, 0.9, 0.28, 1)' }
+            );
+            activeFlipAnim = anim;
+
+            anim.finished
+                .catch(() => {})
+                .finally(() => {
+                    if (activeFlipAnim === anim) activeFlipAnim = null;
+                    if (!commit) populatePage(flipPageCurrent, currentPageIdx);
+                    flipLeaf.className = 'flip-leaf';
+                    flipLeaf.style.opacity = '0';
+                    flipLeaf.style.transform = '';
+                    flipShade?.classList.remove('is-active');
+                    isFlipping = false;
+                    triggerPopUpLayers();
+                });
         } else if ((lockedHorizontal || Math.abs(dx) > Math.abs(dy) * 1.2) && Math.abs(dx) >= 48) {
             if (dx < 0) goToPage(currentPageIdx + 1);
             else goToPage(currentPageIdx - 1);
@@ -781,6 +1112,7 @@
         if (lockedHorizontal && dragTarget !== -1) {
             populatePage(flipPageCurrent, currentPageIdx);
             flipLeaf.className = 'flip-leaf';
+            flipLeaf.style.opacity = '0';
             flipLeaf.style.transform = '';
             flipShade?.classList.remove('is-active');
         }
@@ -793,22 +1125,38 @@
 
     // "Open my work" flips to WeatherGPT (page 2) and scrolls to Projects
     document.getElementById('open-work-btn')?.addEventListener('click', () => {
+        stopAutoPlay();
         if (currentPageIdx === 0) goToPage(1);
         document.getElementById('projects')?.scrollIntoView({
             behavior: prefersReducedMotion ? 'auto' : 'smooth',
         });
     });
 
+    // Interactive closing back cover replays the opening
+    document.getElementById('closing-book')?.addEventListener('click', replayOpening);
+
     /* ----------------------------------------------------------------------
        3. Render Sections from data.js
        ---------------------------------------------------------------------- */
-    function renderProjects() {
+    let activeProjectFilter = 'all';
+    function renderProjects(filter = activeProjectFilter, animateCards = false) {
+        activeProjectFilter = filter;
         const grid = document.getElementById('projects-grid');
         if (!grid) return;
         grid.replaceChildren();
+        grid.classList.toggle('is-all', filter === 'all');
 
-        DATA.projects.forEach((p) => {
+        const list =
+            filter === 'all'
+                ? DATA.projects
+                : DATA.projects.filter((p) => p.category === filter);
+
+        list.forEach((p, idx) => {
             const card = el('article', `paper-card project-card ${p.cardColor}`);
+            if (animateCards && !prefersReducedMotion) {
+                card.classList.add('is-entering');
+                card.style.animationDelay = `${idx * 45}ms`;
+            }
             card.id = `project-${p.id}`;
 
             const imgBox = el('div', 'project-image');
@@ -865,6 +1213,18 @@
             grid.appendChild(card);
         });
     }
+
+    document.querySelectorAll('#project-filters .filter-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            const filter = chip.getAttribute('data-filter') || 'all';
+            document.querySelectorAll('#project-filters .filter-chip').forEach((c) => {
+                const on = c === chip;
+                c.classList.toggle('is-active', on);
+                c.setAttribute('aria-pressed', String(on));
+            });
+            renderProjects(filter, true);
+        });
+    });
 
     function renderJourney() {
         const track = document.getElementById('journey-track');
@@ -1021,15 +1381,48 @@
     });
 
     /* ----------------------------------------------------------------------
-       5. Bookmark Ribbon & Mobile Progress Bar + Nav
+       5. Interactive Chapter Rail, Sliding Nav Pill & Mobile Progress Bar
        ---------------------------------------------------------------------- */
     const sections = Array.from(document.querySelectorAll('section[data-section-name]'));
     const navLinks = Array.from(document.querySelectorAll('.site-nav .nav-link'));
+    const navPill = document.getElementById('nav-pill-indicator');
     const ribbonLabel = document.getElementById('ribbon-label');
+    const ribbonDotsWrap = document.getElementById('ribbon-dots');
     const ribbonFill = document.getElementById('ribbon-fill');
     const mobileFill = document.getElementById('mobile-progress-fill');
     const menuToggle = document.getElementById('menu-toggle');
     const siteNav = document.getElementById('site-nav');
+
+    function buildRibbonDots() {
+        if (!ribbonDotsWrap) return;
+        ribbonDotsWrap.replaceChildren();
+        sections.forEach((sec) => {
+            const label = sec.getAttribute('data-section-name') || 'Section';
+            const dot = el('button', 'ribbon-dot');
+            dot.type = 'button';
+            dot.setAttribute('data-label', label);
+            dot.setAttribute('aria-label', `Jump to ${label}`);
+            dot.addEventListener('click', () => {
+                sec.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+            });
+            ribbonDotsWrap.appendChild(dot);
+        });
+    }
+
+    function updateNavPill() {
+        if (!navPill || !siteNav) return;
+        const activeLink = navLinks.find((a) => a.classList.contains('is-active'));
+        if (!activeLink || window.innerWidth <= 720) {
+            navPill.classList.remove('is-visible');
+            return;
+        }
+        const offsetX = activeLink.offsetLeft - 5;
+        navPill.style.width = `${activeLink.offsetWidth}px`;
+        navPill.style.transform = `translate3d(${offsetX}px, 0, 0)`;
+        navPill.classList.add('is-visible');
+    }
+
+    buildRibbonDots();
 
     let ticking = false;
     function updateScrollUI() {
@@ -1040,14 +1433,21 @@
         if (mobileFill) mobileFill.style.transform = `scaleX(${pct.toFixed(3)})`;
 
         const probe = window.scrollY + window.innerHeight * 0.3;
-        let current = sections[0];
-        for (const sec of sections) {
-            if (sec.offsetTop <= probe) current = sec;
-        }
+        let currentIdx = 0;
+        sections.forEach((sec, idx) => {
+            if (sec.offsetTop <= probe) currentIdx = idx;
+        });
+        const current = sections[currentIdx];
         if (current) {
             if (ribbonLabel) ribbonLabel.textContent = current.getAttribute('data-section-name') || 'Home';
             const id = current.id ? `#${current.id}` : '';
             navLinks.forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === id));
+            updateNavPill();
+            if (ribbonDotsWrap) {
+                Array.from(ribbonDotsWrap.children).forEach((dot, idx) => {
+                    dot.classList.toggle('is-active', idx === currentIdx);
+                });
+            }
         }
     }
 
@@ -1061,6 +1461,7 @@
         },
         { passive: true }
     );
+    window.addEventListener('resize', updateNavPill, { passive: true });
 
     menuToggle?.addEventListener('click', () => {
         const open = siteNav?.classList.toggle('is-open');
@@ -1163,6 +1564,255 @@
     });
 
     /* ----------------------------------------------------------------------
+       7. Scroll-Triggered Cut-Paper Reveals (respects reduced motion)
+       ---------------------------------------------------------------------- */
+    function initScrollReveals() {
+        const targets = document.querySelectorAll(
+            '.section .paper-card, .section .sem-node, .section .road-flag, .section .closing-book'
+        );
+        if (!targets.length) return;
+        if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+            targets.forEach((n) => n.classList.add('is-visible'));
+            return;
+        }
+        const io = new IntersectionObserver(
+            (entries) => {
+                let stagger = 0;
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    const node = entry.target;
+                    node.style.transitionDelay = `${Math.min(stagger * 55, 220)}ms`;
+                    node.classList.add('is-visible');
+                    stagger += 1;
+                    io.unobserve(node);
+                    window.setTimeout(() => {
+                        node.style.transitionDelay = '';
+                    }, 700);
+                });
+            },
+            { threshold: 0.12, rootMargin: '0px 0px -36px 0px' }
+        );
+        targets.forEach((n) => {
+            n.classList.add('reveal-card');
+            io.observe(n);
+        });
+    }
+
+    /* ----------------------------------------------------------------------
+       8. Optional Retro Cassette Lo-Fi Player (OFF by default)
+          - Uses DATA.profile.musicUrl if set; otherwise synthesizes a warm
+            76 BPM lo-fi chord/beat loop via Web Audio API (0 MB, copyright-safe)
+          - Pulses the hanging bookmark ribbon gently on every kick beat
+       ---------------------------------------------------------------------- */
+    function initLofiCassette() {
+        const btn = document.getElementById('lofi-toggle');
+        const label = document.getElementById('lofi-label');
+        if (!btn) return;
+
+        const baseLabel = (DATA.profile.musicLabel || 'Lo-Fi Tape').trim();
+        if (label) label.textContent = baseLabel;
+
+        let playing = false;
+        let customAudio = null;
+        let musicCtx = null;
+        let masterGain = null;
+        let beatTimer = 0;
+        let crackleNode = null;
+        let step = 0;
+
+        // Dreamy 4-bar lo-fi progression: Fmaj7 -> Em7 -> Dm7 -> Cmaj7 (Hz)
+        const CHORDS = [
+            [174.61, 220.0, 261.63, 329.63],
+            [164.81, 196.0, 246.94, 293.66],
+            [146.83, 174.61, 220.0, 261.63],
+            [130.81, 164.81, 196.0, 246.94],
+        ];
+        const STEP_MS = 395; // ~76 BPM eighth-note grid
+
+        function pulseRibbonBeat() {
+            if (prefersReducedMotion || !bookRibbonTab) return;
+            bookRibbonTab.classList.add('is-beat');
+            window.setTimeout(() => bookRibbonTab.classList.remove('is-beat'), 150);
+        }
+
+        function setUI(on) {
+            btn.classList.toggle('is-playing', on);
+            btn.setAttribute('aria-pressed', String(on));
+            if (label) label.textContent = on ? 'Playing' : baseLabel;
+        }
+
+        function playChord(freqs) {
+            if (!musicCtx || !masterGain) return;
+            const now = musicCtx.currentTime;
+            freqs.forEach((f, idx) => {
+                const osc = musicCtx.createOscillator();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(f + (idx % 2 ? 0.4 : -0.4), now);
+
+                const lp = musicCtx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(680, now);
+
+                const g = musicCtx.createGain();
+                g.gain.setValueAtTime(0.0001, now);
+                g.gain.linearRampToValueAtTime(0.055, now + 0.09);
+                g.gain.exponentialRampToValueAtTime(0.0008, now + 2.9);
+
+                osc.connect(lp);
+                lp.connect(g);
+                g.connect(masterGain);
+                osc.start(now);
+                osc.stop(now + 3.0);
+            });
+        }
+
+        function playKick() {
+            if (!musicCtx || !masterGain) return;
+            const now = musicCtx.currentTime;
+            const osc = musicCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(118, now);
+            osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+
+            const g = musicCtx.createGain();
+            g.gain.setValueAtTime(0.18, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+            osc.connect(g);
+            g.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + 0.24);
+            pulseRibbonBeat();
+        }
+
+        function playHat(soft = true) {
+            if (!musicCtx || !masterGain) return;
+            const now = musicCtx.currentTime;
+            const len = Math.floor(musicCtx.sampleRate * 0.045);
+            const buf = musicCtx.createBuffer(1, len, musicCtx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+                data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+            }
+            const src = musicCtx.createBufferSource();
+            src.buffer = buf;
+
+            const hp = musicCtx.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.setValueAtTime(5200, now);
+
+            const g = musicCtx.createGain();
+            g.gain.setValueAtTime(soft ? 0.025 : 0.045, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+            src.connect(hp);
+            hp.connect(g);
+            g.connect(masterGain);
+            src.start(now);
+        }
+
+        function startCrackle() {
+            if (!musicCtx || !masterGain || crackleNode) return;
+            const len = musicCtx.sampleRate * 2;
+            const buf = musicCtx.createBuffer(1, len, musicCtx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+                data[i] = Math.random() > 0.996 ? (Math.random() * 2 - 1) * 0.16 : 0;
+            }
+            const src = musicCtx.createBufferSource();
+            src.buffer = buf;
+            src.loop = true;
+
+            const g = musicCtx.createGain();
+            g.gain.value = 0.2;
+            src.connect(g);
+            g.connect(masterGain);
+            src.start();
+            crackleNode = src;
+        }
+
+        function startSynthLoop() {
+            try {
+                if (!musicCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return;
+                    musicCtx = new AC();
+                    masterGain = musicCtx.createGain();
+                    masterGain.gain.setValueAtTime(0.001, musicCtx.currentTime);
+                    masterGain.connect(musicCtx.destination);
+                }
+                if (musicCtx.state === 'suspended') musicCtx.resume();
+                masterGain.gain.cancelScheduledValues(musicCtx.currentTime);
+                masterGain.gain.linearRampToValueAtTime(0.75, musicCtx.currentTime + 0.35);
+                startCrackle();
+
+                const tick = () => {
+                    if (!playing) return;
+                    const barStep = step % 8;
+                    const chordIdx = Math.floor(step / 8) % CHORDS.length;
+                    if (barStep === 0) playChord(CHORDS[chordIdx]);
+                    if (barStep === 0 || barStep === 5) playKick();
+                    if (barStep === 2 || barStep === 6) playHat(false);
+                    else if (barStep % 2 === 1) playHat(true);
+                    step += 1;
+                };
+                tick();
+                beatTimer = window.setInterval(tick, STEP_MS);
+            } catch (e) {
+                // Unsupported audio environment — fail silently
+            }
+        }
+
+        function stopMusic() {
+            playing = false;
+            setUI(false);
+            if (beatTimer) {
+                window.clearInterval(beatTimer);
+                beatTimer = 0;
+            }
+            if (customAudio) {
+                customAudio.pause();
+            }
+            if (musicCtx && masterGain) {
+                try {
+                    masterGain.gain.cancelScheduledValues(musicCtx.currentTime);
+                    masterGain.gain.linearRampToValueAtTime(0.0001, musicCtx.currentTime + 0.22);
+                } catch (e) {}
+            }
+        }
+
+        function startMusic() {
+            playing = true;
+            setUI(true);
+            const customUrl = (DATA.profile.musicUrl || '').trim();
+            if (customUrl) {
+                if (!customAudio) {
+                    customAudio = new Audio(customUrl);
+                    customAudio.loop = true;
+                    customAudio.volume = 0.55;
+                }
+                customAudio.play().catch(() => {
+                    // Fallback to synth loop if custom file fails
+                    startSynthLoop();
+                });
+                return;
+            }
+            startSynthLoop();
+        }
+
+        btn.addEventListener('click', () => {
+            if (playing) stopMusic();
+            else startMusic();
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && playing) {
+                stopMusic();
+            }
+        });
+    }
+
+    /* ----------------------------------------------------------------------
        Init
        ---------------------------------------------------------------------- */
     renderProjects();
@@ -1172,4 +1822,6 @@
     renderCertificates();
     renderLeadership();
     updateScrollUI();
+    initScrollReveals();
+    initLofiCassette();
 })();

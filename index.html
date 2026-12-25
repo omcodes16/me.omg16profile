@@ -24,7 +24,7 @@
         href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Caveat:wght@600;700&display=swap"
         rel="stylesheet" />
 
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./style.css?v=20261225e" />
 
     <!-- Pre-paint check: skip intro cleanly on repeat visits or reduced motion -->
     <script>
@@ -99,9 +99,10 @@
         <button type="button" id="fps-replay" class="fps-replay-btn">Replay</button>
     </div>
 
-    <!-- Orange Bookmark Ribbon (desktop current section indicator) -->
-    <aside class="section-ribbon" id="section-ribbon" aria-label="Current section">
+    <!-- Orange Bookmark Chapter Rail (desktop interactive section indicator) -->
+    <aside class="section-ribbon" id="section-ribbon" aria-label="Section navigation">
         <span class="ribbon-label" id="ribbon-label">Home</span>
+        <div class="ribbon-dots" id="ribbon-dots" role="navigation" aria-label="Jump to section"></div>
         <div class="ribbon-track" aria-hidden="true">
             <div class="ribbon-fill" id="ribbon-fill"></div>
         </div>
@@ -112,7 +113,7 @@
         <div class="mobile-progress-fill" id="mobile-progress-fill"></div>
     </div>
 
-    <!-- Top Navigation (plain white, straight grid) -->
+    <!-- Top Navigation (plain white, straight grid + sliding active pill) -->
     <header class="site-header" id="site-header">
         <div class="container header-inner">
             <a href="#home" class="brand-box">
@@ -125,6 +126,7 @@
             </button>
 
             <nav class="site-nav" id="site-nav" aria-label="Primary">
+                <span class="nav-pill-indicator" id="nav-pill-indicator" aria-hidden="true"></span>
                 <a href="#about" class="nav-link">About</a>
                 <a href="#projects" class="nav-link">Projects</a>
                 <a href="#skills" class="nav-link">Skills</a>
@@ -144,7 +146,12 @@
                     <p class="hello-line">hello, I'm Om!</p>
 
                     <h1 class="hero-headline">
-                        Building <span class="word-yellow">web apps</span> &amp; <span class="word-orange">robots</span>
+                        Building
+                        <button type="button" class="word-yellow hero-book-trigger" data-book-page="1"
+                            aria-label="Peek WeatherGPT web app chapter in the book">web apps</button>
+                        &amp;
+                        <button type="button" class="word-orange hero-book-trigger" data-book-page="4"
+                            aria-label="Peek RC Racing Robot chapter in the book">robots</button>
                         for real problems.
                     </h1>
 
@@ -180,52 +187,116 @@
                                 <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2Zm0 4-8 5-8-5V6l8 5 8-5v2Z" />
                             </svg>
                         </a>
+
+                        <!-- Optional Retro Mini Cassette Lo-Fi Toggle (OFF by default) -->
+                        <button type="button" id="lofi-toggle" class="cassette-btn" aria-pressed="false"
+                            aria-label="Play optional lo-fi background music" title="Play optional Lo-Fi vibe">
+                            <span class="cassette-window" aria-hidden="true">
+                                <span class="cassette-reel"></span>
+                                <span class="cassette-reel"></span>
+                            </span>
+                            <span class="cassette-label" id="lofi-label">Lo-Fi Tape</span>
+                            <span class="cassette-eq" aria-hidden="true">
+                                <span></span><span></span><span></span>
+                            </span>
+                        </button>
                     </div>
                 </div>
 
-                <!-- Right column: Working Interactive Flip Book (at most 2 straight stickers) -->
+                <!-- Right column: 3D Pop-Up Hardcover Folio -->
                 <div class="flipbook-column">
                     <div class="stickers-row" aria-label="Highlights">
                         <span class="sticker sticker-green">B.Tech CSE</span>
                         <span class="sticker sticker-yellow">Best in Open Innovation</span>
+                        <span class="book-hint" id="book-hint" aria-hidden="true">try dragging a corner ↘</span>
                     </div>
 
-                    <div class="flipbook" id="flipbook" tabindex="0" role="region"
-                        aria-label="Interactive portfolio flip book. Use arrow keys, swipe horizontally, click corners, or use the buttons below.">
-                        <div class="flipbook-spine" aria-hidden="true">
-                            <span></span><span></span><span></span>
-                        </div>
-                        <div class="flipbook-tab" aria-hidden="true"></div>
+                    <div class="flipbook-stage" id="flipbook-stage">
+                        <!-- Flat cut-paper backdrop layers for depth (no blur, no gradients) -->
+                        <div class="book-backdrop book-backdrop-1" aria-hidden="true"></div>
+                        <div class="book-backdrop book-backdrop-2" aria-hidden="true"></div>
 
-                        <div class="flipbook-viewport" id="flipbook-viewport">
-                            <!-- Current visible page -->
-                            <article class="flip-page" id="flip-page-current" aria-live="polite"></article>
-
-                            <!-- Subtle flat shadow overlay during 3D turns -->
-                            <div class="flip-shade" id="flip-shade" aria-hidden="true"></div>
-
-                            <!-- Animated 3D turning leaf (also follows live horizontal drag!) -->
-                            <div class="flip-leaf" id="flip-leaf" aria-hidden="true">
-                                <div class="flip-leaf-face flip-leaf-front" id="flip-leaf-front"></div>
-                                <div class="flip-leaf-face flip-leaf-back" id="flip-leaf-back"></div>
+                        <div class="flipbook" id="flipbook" tabindex="0" role="region"
+                            style="--stack-left: 0; --stack-right: 1;"
+                            aria-label="Interactive 3D pop-up portfolio book. Use arrow keys, swipe horizontally, drag corners, or use the toolbar controls.">
+                            <!-- Hardcover stitched cloth spine -->
+                            <div class="flipbook-spine" aria-hidden="true">
+                                <span class="spine-band"></span>
+                                <span class="spine-stitch"></span>
+                                <span class="spine-band"></span>
+                                <span class="spine-stitch"></span>
+                                <span class="spine-band"></span>
                             </div>
 
-                            <!-- Clickable corner hit areas -->
-                            <button type="button" class="corner-hit corner-prev" id="corner-prev"
-                                aria-label="Turn to previous page"></button>
-                            <button type="button" class="corner-hit corner-next" id="corner-next"
-                                aria-label="Turn to next page"></button>
-                        </div>
+                            <!-- Hardcover brass/white corner caps -->
+                            <span class="book-cap cap-tr" aria-hidden="true"></span>
+                            <span class="book-cap cap-br" aria-hidden="true"></span>
 
-                        <div class="flipbook-controls">
-                            <button type="button" class="paper-btn btn-white btn-sm" id="book-prev"
-                                aria-label="Previous page">← Prev</button>
-                            <div class="book-mid-controls">
-                                <div class="book-dots" id="book-dots" role="tablist" aria-label="Flip book pages"></div>
-                                <span class="book-counter" id="book-counter">1 / 10</span>
+                            <!-- Interactive hanging bookmark ribbon -->
+                            <button type="button" class="flipbook-tab" id="book-ribbon-tab"
+                                aria-label="Jump to contact page" title="Jump to Contact"></button>
+
+                            <!-- Viewport with dynamic left/right paper stack edges + 3D pop-up stage -->
+                            <div class="flipbook-viewport" id="flipbook-viewport">
+                                <!-- Dynamic thickness stacks driven by JS -->
+                                <div class="page-stack page-stack-left" aria-hidden="true"></div>
+                                <div class="page-stack page-stack-right" aria-hidden="true"></div>
+
+                                <!-- Current visible pop-up page -->
+                                <article class="flip-page" id="flip-page-current" aria-live="polite"></article>
+
+                                <!-- Dynamic spine crease shadow + sheen overlay during 3D turns -->
+                                <div class="flip-shade" id="flip-shade" aria-hidden="true"></div>
+                                <div class="flip-sheen" id="flip-sheen" aria-hidden="true"></div>
+
+                                <!-- Multi-sheet cascade container for riffle jumps -->
+                                <div class="flip-cascade" id="flip-cascade" aria-hidden="true"></div>
+
+                                <!-- Animated 3D turning leaf (shared by click AND live horizontal drag!) -->
+                                <div class="flip-leaf" id="flip-leaf" aria-hidden="true">
+                                    <div class="flip-leaf-face flip-leaf-front" id="flip-leaf-front"></div>
+                                    <div class="flip-leaf-face flip-leaf-back" id="flip-leaf-back"></div>
+                                </div>
+
+                                <!-- Clickable curling corner hit areas -->
+                                <button type="button" class="corner-hit corner-prev" id="corner-prev"
+                                    aria-label="Turn to previous page"></button>
+                                <button type="button" class="corner-hit corner-next" id="corner-next"
+                                    aria-label="Turn to next page"></button>
                             </div>
-                            <button type="button" class="paper-btn btn-yellow btn-sm" id="book-next"
-                                aria-label="Next page">Next →</button>
+
+                            <div class="flipbook-controls">
+                                <button type="button" class="paper-btn btn-white btn-sm" id="book-prev"
+                                    aria-label="Previous page">← Prev</button>
+
+                                <div class="book-mid-controls">
+                                    <div class="book-dots" id="book-dots" role="tablist" aria-label="Flip book pages"></div>
+                                    <div class="book-meta-bar">
+                                        <span class="book-counter" id="book-counter">1 / 10</span>
+                                        <button type="button" class="mini-tool-btn" id="book-autoplay"
+                                            aria-pressed="false" aria-label="Auto flip through book" title="Auto flip">
+                                            <svg class="icon-play" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true">
+                                                <path d="M4 2.5v11l9-5.5L4 2.5Z" />
+                                            </svg>
+                                            <svg class="icon-pause" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true">
+                                                <path d="M3.5 2.5h3v11h-3zm6 0h3v11h-3z" />
+                                            </svg>
+                                        </button>
+                                        <button type="button" class="mini-tool-btn" id="book-sfx"
+                                            aria-pressed="false" aria-label="Toggle page flip sound" title="Paper flip sound">
+                                            <svg class="icon-muted" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true">
+                                                <path d="M8 2.5 4.2 5.5H2v5h2.2L8 13.5v-11Zm2.3 3.3 1.1-1.1L13 6.3l1.6-1.6 1.1 1.1L14.1 7.4l1.6 1.6-1.1 1.1L13 8.5l-1.6 1.6-1.1-1.1 1.6-1.6-1.6-1.6Z" />
+                                            </svg>
+                                            <svg class="icon-sound" viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true">
+                                                <path d="M8 2.5 4.2 5.5H2v5h2.2L8 13.5v-11Zm2.5 2.4a4.2 4.2 0 0 1 0 6.2l-1-1a2.8 2.8 0 0 0 0-4.2l1-1Zm2-2a7 7 0 0 1 0 10.2l-1-1a5.6 5.6 0 0 0 0-8.2l1-1Z" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <button type="button" class="paper-btn btn-yellow btn-sm" id="book-next"
+                                    aria-label="Next page">Next →</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -235,9 +306,16 @@
         <!-- 1. PROJECTS (rendered from data.js) -->
         <section id="projects" class="section" data-section-name="Projects" aria-labelledby="projects-heading">
             <div class="container">
-                <div class="section-header">
-                    <h2 id="projects-heading" class="section-title">Projects</h2>
-                    <p class="section-note">Selected web, AI and robotics builds.</p>
+                <div class="section-header section-header-row">
+                    <div>
+                        <h2 id="projects-heading" class="section-title">Projects</h2>
+                        <p class="section-note">Selected web, AI and robotics builds.</p>
+                    </div>
+                    <div class="filter-bar" id="project-filters" role="group" aria-label="Filter projects">
+                        <button type="button" class="filter-chip is-active" data-filter="all" aria-pressed="true">All (5)</button>
+                        <button type="button" class="filter-chip" data-filter="web" aria-pressed="false">Web &amp; AI</button>
+                        <button type="button" class="filter-chip" data-filter="robotics" aria-pressed="false">Robotics</button>
+                    </div>
                 </div>
                 <div class="projects-grid" id="projects-grid"></div>
             </div>
@@ -380,8 +458,12 @@
         <!-- END: CLOSED BOOK -->
         <section class="section closing-section" data-section-name="The End" aria-label="Closing book">
             <div class="container closing-wrap">
-                <div class="closing-book">
-                    <div class="closing-spine" aria-hidden="true"></div>
+                <div class="closing-book" id="closing-book">
+                    <div class="closing-spine" aria-hidden="true">
+                        <span></span><span></span><span></span>
+                    </div>
+                    <span class="book-cap cap-tr" aria-hidden="true"></span>
+                    <span class="book-cap cap-br" aria-hidden="true"></span>
                     <div class="closing-cover">
                         <span class="closing-label">BACK COVER</span>
                         <p class="closing-title">To be continued...<br />Sem&nbsp;4</p>
@@ -421,8 +503,8 @@
         </div>
     </div>
 
-    <script src="./data.js?v=20261225c" defer></script>
-    <script src="./app.js?v=20261225c" defer></script>
+    <script src="./data.js?v=20261225f" defer></script>
+    <script src="./app.js?v=20261225f" defer></script>
 </body>
 
 </html>
