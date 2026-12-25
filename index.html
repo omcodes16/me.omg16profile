@@ -24,7 +24,7 @@
         href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Caveat:wght@600;700&display=swap"
         rel="stylesheet" />
 
-    <link rel="stylesheet" href="./style.css?v=20261225k" />
+    <link rel="stylesheet" href="./style.css?v=20261225l" />
 
     <!-- Pre-paint check: skip intro cleanly on repeat visits or reduced motion -->
     <script>
@@ -34,7 +34,7 @@
                 var params = new URLSearchParams(window.location.search);
                 var forceIntro = params.get('intro') === '1';
                 var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                var seen = localStorage.getItem('om_popup_book_seen_v6') === '1';
+                var seen = localStorage.getItem('om_popup_book_seen_v7') === '1';
                 if (reduce) {
                     root.setAttribute('data-intro', 'ready');
                     root.setAttribute('data-motion', 'reduced');
@@ -51,134 +51,29 @@
 </head>
 
 <body>
-    <!-- Intro sequence: library shelf -> hand pulls book -> 3D cover opens -> portfolio -->
+    <!-- Cinematic 3-shot real library opening sequence -->
     <div id="intro-overlay" class="intro-overlay" aria-label="Loading portfolio">
-        <!-- Act 1 & 2: Cut-paper library shelf with reaching hand -->
-        <div class="intro-library" id="intro-library" aria-hidden="true">
-            <span class="lib-sign">OM'S SHELF · JEC 2029</span>
+        <div class="cinema-stage" aria-hidden="true">
+            <img class="cinema-shot shot-1" src="./images/lib-1.jpg" alt="" />
+            <img class="cinema-shot shot-2" src="./images/lib-2.jpg" alt="" />
+            <img class="cinema-shot shot-3" src="./images/lib-3.jpg" alt="" />
+            <div class="cinema-vignette"></div>
 
-            <div class="lib-shelf-frame">
-                <!-- Upper ambient shelf -->
-                <div class="lib-row lib-row-top">
-                    <span class="lib-spine sp-green sp-tall">C++</span>
-                    <span class="lib-spine sp-white sp-mid">DSA</span>
-                    <span class="lib-spine sp-orange sp-short">WEB</span>
-                    <span class="lib-spine sp-white sp-tall hide-sm">OS</span>
-                    <span class="lib-spine sp-yellow sp-mid">GIT</span>
-                    <span class="lib-spine sp-green sp-short">LAB</span>
-                    <span class="lib-spine sp-orange sp-tall hide-sm">SQL</span>
-                    <span class="lib-spine sp-white sp-mid hide-sm">NET</span>
-                </div>
-                <div class="lib-plank"></div>
-
-                <!-- Main shelf with the hero portfolio book in the center -->
-                <div class="lib-row lib-row-main">
-                    <span class="lib-spine sp-white sp-mid">PY</span>
-                    <span class="lib-spine sp-orange sp-tall hide-sm">AI</span>
-                    <span class="lib-spine sp-green sp-short">JS</span>
-
-                    <div class="lib-hero-slot">
-                        <div class="lib-hero-spine" id="lib-hero-spine">
-                            <span class="spine-stripe"></span>
-                            <strong>OM · 01</strong>
-                            <span class="spine-stripe"></span>
-                        </div>
-
-                        <!-- Stylized flat cut-paper hand reaching in to pull OM · 01 -->
-                        <div class="lib-hand" id="lib-hand">
-                            <svg viewBox="0 0 120 76" aria-hidden="true">
-                                <!-- Fingers gripping the spine -->
-                                <path d="M50 28 C44 26 39 30 39 36 C39 42 44 45 50 45 L66 45 L66 28 Z" fill="#F6C9A0" stroke="#121218" stroke-width="3.5" stroke-linejoin="round" />
-                                <path d="M58 22 C49 20 42 23 42 29 C42 35 49 38 58 38 L76 38 L76 22 Z" fill="#F6C9A0" stroke="#121218" stroke-width="3.5" stroke-linejoin="round" />
-                                <!-- Palm -->
-                                <rect x="54" y="20" width="34" height="32" rx="10" fill="#F6C9A0" stroke="#121218" stroke-width="3.5" />
-                                <!-- Thumb tucked upward -->
-                                <path d="M58 24 C54 14 45 14 43 20 C42 24 46 28 53 30" fill="#F6C9A0" stroke="#121218" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
-                                <!-- Coral cuff & cobalt sleeve -->
-                                <rect x="82" y="18" width="12" height="36" rx="4" fill="#FFFDF7" stroke="#121218" stroke-width="3.5" />
-                                <rect x="92" y="15" width="34" height="42" rx="5" fill="#FF5630" stroke="#121218" stroke-width="3.5" />
-                            </svg>
-                        </div>
-                    </div>
-
-                    <span class="lib-spine sp-green sp-tall">ESP</span>
-                    <span class="lib-spine sp-white sp-mid hide-sm">SIM</span>
-                    <span class="lib-spine sp-orange sp-short">API</span>
-                </div>
-                <div class="lib-plank"></div>
-            </div>
-
-            <div class="lib-status-bar">
-                <span class="lib-status-text" id="lib-status-text">Finding Om's book…</span>
-                <div class="intro-ribbon-track">
-                    <div class="intro-ribbon-fill" id="intro-progress-fill"></div>
-                </div>
-                <span class="intro-ribbon-pct" id="intro-progress-pct">0%</span>
+            <!-- Printed title emerging over the open cream pages on shot 3 -->
+            <div class="cinema-page-title">
+                <span class="cinema-vol">VOL. 01 · 2029</span>
+                <strong>Om Giri Goswami</strong>
+                <span class="cinema-sub">B.Tech CSE · JEC Jabalpur</span>
             </div>
         </div>
 
-        <!-- Corner ticks shown while the cover swings open -->
-        <div class="intro-burst" aria-hidden="true">
-            <span class="burst-tick bt-1"></span>
-            <span class="burst-tick bt-2"></span>
-            <span class="burst-tick bt-3"></span>
-            <span class="burst-tick bt-4"></span>
-        </div>
-
-        <!-- Act 3 & 4: Pulled 3D hardcover opens straight into the portfolio -->
-        <div class="intro-book-wrap">
-            <div class="intro-slab intro-slab-1" aria-hidden="true"></div>
-            <div class="intro-slab intro-slab-2" aria-hidden="true"></div>
-
-            <div class="intro-book" id="intro-book">
-                <div class="intro-edge-stack" aria-hidden="true"></div>
-
-                <div class="intro-inside" aria-hidden="true">
-                    <span class="intro-inside-label">VOL. 01 · 2029</span>
-                    <strong class="intro-welcome">Welcome!</strong>
-                    <span class="intro-inside-bar"></span>
-                    <div class="intro-pop-badges">
-                        <span class="ip-badge ip-yellow">Web Apps</span>
-                        <span class="ip-badge ip-green">AI Tools</span>
-                        <span class="ip-badge ip-orange">Robots</span>
-                    </div>
-                    <p class="intro-hand">Let's flip through →</p>
-                </div>
-
-                <div class="intro-fan-sheet fan-4" aria-hidden="true"></div>
-                <div class="intro-fan-sheet fan-3" aria-hidden="true"></div>
-                <div class="intro-fan-sheet fan-2" aria-hidden="true"></div>
-                <div class="intro-fan-sheet fan-1" aria-hidden="true"></div>
-
-                <div class="intro-cover" id="intro-cover">
-                    <div class="intro-cover-front">
-                        <div class="intro-spine" aria-hidden="true">
-                            <span class="spine-band"></span>
-                            <span class="spine-stitch"></span>
-                            <span class="spine-band"></span>
-                            <span class="spine-stitch"></span>
-                            <span class="spine-band"></span>
-                        </div>
-                        <span class="book-cap cap-tr" aria-hidden="true"></span>
-                        <span class="book-cap cap-br" aria-hidden="true"></span>
-                        <div class="intro-cover-body">
-                            <span class="intro-vol-pill">VOL. 01 · 2029</span>
-                            <div class="intro-photo-frame">
-                                <img src="./images/profile.jpg" alt="Om Giri Goswami" />
-                            </div>
-                            <span class="intro-cover-name">Om Giri Goswami</span>
-                            <span class="intro-cover-sub">B.Tech CSE · JEC Jabalpur</span>
-                        </div>
-                    </div>
-                    <div class="intro-cover-back" aria-hidden="true">
-                        <div class="intro-exlibris">
-                            <span>PORTFOLIO FOLIO</span>
-                            <strong>OGG</strong>
-                            <small>JEC Jabalpur</small>
-                        </div>
-                    </div>
-                </div>
+        <!-- Subtle film caption + thin golden progress bar -->
+        <div class="cinema-hud" aria-hidden="true">
+            <span class="cinema-caption" id="cinema-caption">Entering the library…</span>
+            <div class="cinema-progress">
+                <div class="cinema-progress-fill" id="intro-progress-fill"></div>
             </div>
+            <span class="cinema-pct" id="intro-progress-pct">0%</span>
         </div>
 
         <button type="button" id="skip-intro" class="skip-btn" aria-label="Skip loading animation">
@@ -614,8 +509,8 @@
         </div>
     </div>
 
-    <script src="./data.js?v=20261225k" defer></script>
-    <script src="./app.js?v=20261225k" defer></script>
+    <script src="./data.js?v=20261225l" defer></script>
+    <script src="./app.js?v=20261225l" defer></script>
 </body>
 
 </html>

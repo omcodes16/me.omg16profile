@@ -13,7 +13,7 @@
     const DATA = window.PORTFOLIO_DATA;
     if (!DATA) return;
 
-    const STORAGE_KEY = 'om_popup_book_seen_v6';
+    const STORAGE_KEY = 'om_popup_book_seen_v7';
     const root = document.documentElement;
     const prefersReducedMotion =
         window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -26,11 +26,12 @@
     };
 
     /* ----------------------------------------------------------------------
-       1. Library intro sequence + ?fps=1 counter + tab pause
+       1. Cinematic 3-shot real library opening sequence
+          shot1 (walk in) -> shot2 (take book) -> shot3 (open book) -> zooming -> ready
        ---------------------------------------------------------------------- */
     const progressFill = document.getElementById('intro-progress-fill');
     const progressPct = document.getElementById('intro-progress-pct');
-    const statusText = document.getElementById('lib-status-text');
+    const captionEl = document.getElementById('cinema-caption');
     const skipBtn = document.getElementById('skip-intro');
     const replayIntroBtn = document.getElementById('replay-intro');
 
@@ -40,6 +41,12 @@
     const fpsNowEl = document.getElementById('fps-now');
     const fpsMinEl = document.getElementById('fps-min');
     const fpsReplayBtn = document.getElementById('fps-replay');
+
+    const SHOT_IMAGES = ['./images/lib-1.jpg', './images/lib-2.jpg', './images/lib-3.jpg'];
+    const SHOT2_START_MS = 1650;
+    const SHOT3_START_MS = 3300;
+    const ZOOM_START_MS = 4850;
+    const INTRO_TOTAL_MS = 5500;
 
     let introRaf = 0;
     let loadTimer = 0;
@@ -52,10 +59,6 @@
     let fpsWindow = 0;
     let fpsLowest = Infinity;
 
-    const PULL_END_MS = 860;
-    const ZOOM_START_MS = 2620;
-    const INTRO_TOTAL_MS = 3160;
-
     function setLoadProgress(ratio) {
         const c = Math.max(0, Math.min(1, ratio));
         if (progressFill) progressFill.style.transform = `scaleX(${c.toFixed(3)})`;
@@ -65,10 +68,10 @@
     function setIntroState(state) {
         if (root.getAttribute('data-intro') === state) return;
         root.setAttribute('data-intro', state);
-        if (!statusText) return;
-        if (state === 'loading') statusText.textContent = "Finding Om's book…";
-        else if (state === 'pulling') statusText.textContent = 'Pulling OM · 01…';
-        else if (state === 'opening') statusText.textContent = 'Opening portfolio…';
+        if (!captionEl) return;
+        if (state === 'loading' || state === 'shot1') captionEl.textContent = 'Entering the library…';
+        else if (state === 'shot2') captionEl.textContent = 'Picking up the portfolio…';
+        else if (state === 'shot3') captionEl.textContent = 'Opening Om Giri Goswami · Vol. 01';
     }
 
     function updateFpsUI(val, minVal) {
@@ -144,12 +147,16 @@
         introElapsed += Math.min(50, Math.max(0, now - introLastNow));
         introLastNow = now;
 
+        setLoadProgress(Math.min(1, introElapsed / ZOOM_START_MS));
+
         const nextState =
             introElapsed >= ZOOM_START_MS
                 ? 'zooming'
-                : introElapsed >= PULL_END_MS
-                ? 'opening'
-                : 'pulling';
+                : introElapsed >= SHOT3_START_MS
+                ? 'shot3'
+                : introElapsed >= SHOT2_START_MS
+                ? 'shot2'
+                : 'shot1';
         setIntroState(nextState);
 
         if (introElapsed >= INTRO_TOTAL_MS) {
@@ -166,7 +173,8 @@
         introElapsed = 0;
         introLastNow = 0;
         resetFps();
-        setIntroState('pulling');
+        setIntroState('shot1');
+        setLoadProgress(0.05);
         if (!introPaused) introRaf = window.requestAnimationFrame(tickIntro);
     }
 
@@ -177,61 +185,40 @@
         }
         introActive = true;
         setIntroState('loading');
-        setLoadProgress(0.2);
+        setLoadProgress(0.04);
 
-        let doneCount = 0;
+        let loaded = 0;
         let started = false;
-        const total = 3; // fonts + window load + profile photo
-        const bump = () => {
+        const done = () => {
             if (started) return;
-            doneCount += 1;
-            setLoadProgress(doneCount / total);
-            if (doneCount >= total) {
+            loaded += 1;
+            if (loaded >= SHOT_IMAGES.length) {
                 started = true;
-                loadTimer = window.setTimeout(() => {
-                    if (introActive) beginOpenAnimation();
-                }, 420);
+                if (introActive) beginOpenAnimation();
             }
         };
 
-        if (document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(bump).catch(bump);
-        } else {
-            bump();
-        }
-        if (document.readyState === 'complete') {
-            bump();
-        } else {
-            window.addEventListener('load', bump, { once: true });
-        }
-        const img = new Image();
-        img.onload = bump;
-        img.onerror = bump;
-        img.src = DATA.profile.photo;
+        SHOT_IMAGES.forEach((src) => {
+            const img = new Image();
+            img.onload = done;
+            img.onerror = done;
+            img.src = src;
+        });
 
+        // Fallback so slow networks still enter cleanly
         loadTimer = window.setTimeout(() => {
             if (!started && introActive) {
                 started = true;
-                setLoadProgress(1);
                 beginOpenAnimation();
             }
-        }, 950);
+        }, 1600);
     }
 
     function replayOpening() {
         if (prefersReducedMotion) return;
         window.scrollTo({ top: 0, behavior: 'auto' });
         stopIntroTimers();
-        setLoadProgress(0.25);
-        setIntroState('loading');
-        introActive = true;
-        resetFps();
-        loadTimer = window.setTimeout(() => {
-            setLoadProgress(1);
-            loadTimer = window.setTimeout(() => {
-                if (introActive) beginOpenAnimation();
-            }, 260);
-        }, 380);
+        beginOpenAnimation();
     }
 
     skipBtn?.addEventListener('click', finishIntro);
