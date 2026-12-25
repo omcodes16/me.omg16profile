@@ -1,13 +1,7 @@
-/* ==========================================================================
-   Om Giri Goswami — Single Portfolio Data Store (data.js)
-   - All content lives here so updating text, links, or images is effortless.
-   - Images load from /images/ (profile.jpg, weathergpt.jpg, jec-resolve.jpg,
-     eco.jpg, robot.jpg, rentz.jpg). Replace demo cards with real screenshots.
-   - Any empty link string ("") automatically hides its button.
-   - Paste your real Web3Forms key into profile.web3formsAccessKey to enable
-     direct email delivery from the contact form.
-   - No CGPA anywhere. Do not invent facts or links.
-   ========================================================================== */
+/* Portfolio data store — edit text, links, and asset paths here.
+   Empty link strings automatically hide their button.
+   Set profile.web3formsAccessKey to enable inline contact form delivery.
+   Set profile.musicUrl to override the built-in lo-fi audio loop. */
 
 window.PORTFOLIO_DATA = {
     profile: {

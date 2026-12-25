@@ -51,9 +51,8 @@
     let fpsWindow = 0;
     let fpsLowest = Infinity;
 
-    const OPEN_START_MS = 0;
     const ZOOM_START_MS = 1650;
-    const INTRO_TOTAL_MS = 2150; // Crisp 4-beat 3D hardcover drop -> fan burst -> diorama -> portal zoom (< 3 s)
+    const INTRO_TOTAL_MS = 2150;
 
     function setLoadProgress(ratio) {
         const c = Math.max(0, Math.min(1, ratio));
@@ -123,7 +122,7 @@
         try {
             localStorage.setItem(STORAGE_KEY, '1');
         } catch (e) {
-            // Ignore private mode errors
+            // Private browsing can block localStorage
         }
     }
 
@@ -134,14 +133,9 @@
         introElapsed += Math.min(50, Math.max(0, now - introLastNow));
         introLastNow = now;
 
-        if (introElapsed >= ZOOM_START_MS) {
-            if (root.getAttribute('data-intro') !== 'zooming') {
-                root.setAttribute('data-intro', 'zooming');
-            }
-        } else if (introElapsed >= OPEN_START_MS) {
-            if (root.getAttribute('data-intro') !== 'opening') {
-                root.setAttribute('data-intro', 'opening');
-            }
+        const nextState = introElapsed >= ZOOM_START_MS ? 'zooming' : 'opening';
+        if (root.getAttribute('data-intro') !== nextState) {
+            root.setAttribute('data-intro', nextState);
         }
         if (introElapsed >= INTRO_TOTAL_MS) {
             finishIntro();
@@ -252,18 +246,17 @@
     }
 
     /* ----------------------------------------------------------------------
-       2. 3D Pop-Up Hardcover Folio Engine (data.js driven)
-          - Bespoke spreads for all 10 chapters
-          - Dynamic left/right fore-edge paper stacks
-          - Cursor spring-tilt, pop-up Z-layers, sheen sweep, riffle cascade
-          - Unified click + live horizontal drag-follow (WAAPI)
-          - Auto flip-through mode + optional Web Audio paper-flip SFX
-          - Headline keyword sync & interactive bookmark pull-tab
+       2. Flipbook engine (data.js driven)
+          - Custom layouts for all 10 spreads
+          - Dynamic left/right page stack thickness
+          - Cursor tilt, raised layers, sheen sweep, multi-sheet jumps
+          - Unified click and horizontal drag handling (WAAPI)
+          - Auto-flip toggle, optional flip SFX, and headline peek triggers
        ---------------------------------------------------------------------- */
     function buildBookPages() {
         const pages = [];
 
-        // Ch 01: Portrait & editorial intro
+        // Ch 01: Profile intro
         pages.push({
             kind: 'intro',
             label: 'Profile',
@@ -274,7 +267,7 @@
             target: '#about',
         });
 
-        // Ch 02–06: One bespoke showcase spread per project
+        // Ch 02-06: One spread per project
         DATA.projects.forEach((p, idx) => {
             pages.push({
                 kind: 'project',
@@ -678,8 +671,14 @@
         }
     }
 
-    /* Showstopper: Pop a cut-paper sheet straight OUT of the book and guide the visitor to the target */
+    /* Animate a copy of the active page out toward the target section */
     let activeFlyEl = null;
+    let flyTimers = [];
+    function clearFlyTimers() {
+        flyTimers.forEach((id) => window.clearTimeout(id));
+        flyTimers = [];
+    }
+
     function launchFromBook(e, page) {
         const target = document.querySelector(page.target);
         if (!target) return;
@@ -690,6 +689,7 @@
             return;
         }
 
+        clearFlyTimers();
         if (activeFlyEl) {
             activeFlyEl.remove();
             activeFlyEl = null;
@@ -725,7 +725,6 @@
         document.body.appendChild(sheet);
         activeFlyEl = sheet;
 
-        // Tactile recoil on book
         flipbook?.animate(
             [
                 { transform: 'translate3d(0, 0, 0) scale(1)' },
@@ -754,22 +753,28 @@
             { duration: 920, easing: 'cubic-bezier(0.22, 0.9, 0.28, 1)', fill: 'forwards' }
         );
 
-        window.setTimeout(() => {
-            target.scrollIntoView({ behavior: 'smooth', block: targetIsCard ? 'center' : 'start' });
-        }, 210);
+        flyTimers.push(
+            window.setTimeout(() => {
+                target.scrollIntoView({ behavior: 'smooth', block: targetIsCard ? 'center' : 'start' });
+            }, 210)
+        );
 
-        window.setTimeout(() => {
-            target.classList.add('is-arrived');
-            target.animate(
-                [
-                    { transform: 'translate3d(0, 10px, 0) scale(0.985)' },
-                    { transform: 'translate3d(0, -4px, 0) scale(1.015)' },
-                    { transform: 'translate3d(0, 0, 0) scale(1)' },
-                ],
-                { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-            );
-            window.setTimeout(() => target.classList.remove('is-arrived'), 1100);
-        }, 680);
+        flyTimers.push(
+            window.setTimeout(() => {
+                target.classList.add('is-arrived');
+                target.animate(
+                    [
+                        { transform: 'translate3d(0, 10px, 0) scale(0.985)' },
+                        { transform: 'translate3d(0, -4px, 0) scale(1.015)' },
+                        { transform: 'translate3d(0, 0, 0) scale(1)' },
+                    ],
+                    { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                );
+                flyTimers.push(
+                    window.setTimeout(() => target.classList.remove('is-arrived'), 1100)
+                );
+            }, 680)
+        );
 
         flyAnim.finished
             .catch(() => {})
@@ -1063,11 +1068,19 @@
         }
     });
 
+    function resetLeaf() {
+        if (!flipLeaf) return;
+        flipLeaf.className = 'flip-leaf';
+        flipLeaf.style.opacity = '0';
+        flipLeaf.style.transform = '';
+        flipShade?.classList.remove('is-active');
+    }
+
     const finishDrag = (e) => {
         if (!trackingDrag) return;
         trackingDrag = false;
-        const dx = e.clientX - dragStartX;
-        const dy = e.clientY - dragStartY;
+        const dx = (e?.clientX ?? dragStartX) - dragStartX;
+        const dy = (e?.clientY ?? dragStartY) - dragStartY;
         viewport?.classList.remove('is-dragging');
 
         if (lockedHorizontal && dragTarget !== -1 && !prefersReducedMotion && flipLeaf && flipLeaf.animate) {
@@ -1079,7 +1092,7 @@
 
             if (commit) {
                 currentPageIdx = finalTarget;
-                updateBookControls(); // Instant counter & stack thickness update!
+                updateBookControls();
                 playPaperFlipSound(false);
                 pulseBookAndRibbon(dragDir === 1);
             }
@@ -1099,10 +1112,7 @@
                 .finally(() => {
                     if (activeFlipAnim === anim) activeFlipAnim = null;
                     if (!commit) populatePage(flipPageCurrent, currentPageIdx);
-                    flipLeaf.className = 'flip-leaf';
-                    flipLeaf.style.opacity = '0';
-                    flipLeaf.style.transform = '';
-                    flipShade?.classList.remove('is-active');
+                    resetLeaf();
                     isFlipping = false;
                     triggerPopUpLayers();
                 });
@@ -1116,21 +1126,21 @@
         dragTarget = -1;
     };
 
-    viewport?.addEventListener('pointerup', finishDrag);
-    viewport?.addEventListener('pointercancel', () => {
+    const cancelDrag = () => {
+        if (!trackingDrag) return;
         if (lockedHorizontal && dragTarget !== -1) {
             populatePage(flipPageCurrent, currentPageIdx);
-            flipLeaf.className = 'flip-leaf';
-            flipLeaf.style.opacity = '0';
-            flipLeaf.style.transform = '';
-            flipShade?.classList.remove('is-active');
+            resetLeaf();
         }
         viewport?.classList.remove('is-dragging');
         trackingDrag = false;
         lockedHorizontal = false;
         dragDir = 0;
         dragTarget = -1;
-    });
+    };
+
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', cancelDrag);
 
     // "Open my work" flips to WeatherGPT (page 2) and scrolls to Projects
     document.getElementById('open-work-btn')?.addEventListener('click', () => {
@@ -1327,12 +1337,42 @@
     const semModal = document.getElementById('sem-modal');
     const lightboxModal = document.getElementById('lightbox-modal');
     let lastFocused = null;
+    let activeModal = null;
+
+    function trapModalFocus(e) {
+        if (!activeModal || e.key !== 'Tab') return;
+        const focusable = Array.from(
+            activeModal.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        );
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (!activeModal.contains(document.activeElement)) {
+            e.preventDefault();
+            first.focus();
+            return;
+        }
+        if (focusable.length === 1) {
+            e.preventDefault();
+            first.focus();
+            return;
+        }
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
+    }
 
     function openModal(modal) {
         if (!modal) return;
         lastFocused = document.activeElement;
+        activeModal = modal;
         modal.hidden = false;
         document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', trapModalFocus);
         modal.querySelector('.modal-close')?.focus?.();
     }
 
@@ -1345,6 +1385,8 @@
             }
         });
         if (closed) {
+            activeModal = null;
+            window.removeEventListener('keydown', trapModalFocus);
             document.body.style.overflow = '';
             lastFocused?.focus?.();
             lastFocused = null;
@@ -1782,10 +1824,23 @@
             if (customAudio) {
                 customAudio.pause();
             }
+            if (crackleNode) {
+                try {
+                    crackleNode.stop();
+                    crackleNode.disconnect();
+                } catch (e) {}
+                crackleNode = null;
+            }
             if (musicCtx && masterGain) {
                 try {
                     masterGain.gain.cancelScheduledValues(musicCtx.currentTime);
                     masterGain.gain.linearRampToValueAtTime(0.0001, musicCtx.currentTime + 0.22);
+                    const ctxRef = musicCtx;
+                    window.setTimeout(() => {
+                        if (!playing && ctxRef.state === 'running') {
+                            ctxRef.suspend().catch(() => {});
+                        }
+                    }, 260);
                 } catch (e) {}
             }
         }

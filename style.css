@@ -1,10 +1,6 @@
-/* ==========================================================================
-   Om Giri Goswami — Pop-Up Book Portfolio (10/10 Straight Grid, Zero Tilt)
+/* Portfolio stylesheet — Om Giri Goswami
    Palette: #2B3BD6, #FFD23F, #FF5A36, #19B88A, #FFFFFF, #111111
-   Rules: Flat cut paper, white sticker borders, hard offset shadows.
-          No glow, no gradients, no floating particles, nothing tilted.
-          Minimum 16px readable text. Animate ONLY transform and opacity.
-   ========================================================================== */
+   Animations stick to transform and opacity for smooth rendering. */
 
 :root {
     --blue: #2B3BD6;
@@ -89,8 +85,7 @@ a {
 }
 
 /* ==========================================================================
-   Loading Overlay — Tagda 4-Beat 3D Pop-Up Hardcover Opening (< 2.3 s)
-   States: loading → opening → zooming → ready
+   Intro Loading Overlay (loading -> opening -> zooming -> ready)
    ========================================================================== */
 
 .intro-overlay {
@@ -126,7 +121,7 @@ html[data-intro="zooming"] body {
     overflow: hidden;
 }
 
-/* 4 crisp flat cut-paper burst ticks framing the opening pop */
+/* Corner ticks shown while the cover swings open */
 .intro-burst {
     position: absolute;
     width: min(470px, 94vw);
@@ -436,7 +431,7 @@ html[data-intro="zooming"] .intro-cover {
 .intro-exlibris strong { font-size: 2.8rem; font-weight: 800; line-height: 1; color: var(--orange); }
 .intro-exlibris small { font-size: 0.9rem; font-weight: 700; }
 
-/* Matching stitched black-and-orange hardcover spine */
+/* Spine bands shared with the main book */
 .intro-spine {
     position: absolute;
     top: -1px;
@@ -453,7 +448,7 @@ html[data-intro="zooming"] .intro-cover {
     padding-block: 22px;
 }
 
-.intro-spine .spine-band {
+.spine-band {
     display: block;
     width: 100%;
     height: 8px;
@@ -462,7 +457,7 @@ html[data-intro="zooming"] .intro-cover {
     border-bottom: 2px solid var(--black);
 }
 
-.intro-spine .spine-stitch {
+.spine-stitch {
     display: block;
     width: 10px;
     height: 4px;
@@ -918,7 +913,6 @@ html[data-intro="zooming"] .intro-ribbon {
 .card-green { background-color: var(--green); }
 
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
 
 .section { padding: 68px 0; }
@@ -955,7 +949,7 @@ html[data-intro="zooming"] .intro-ribbon {
     gap: 44px;
 }
 
-/* Subtle crisp arrival after loading overlay lifts */
+/* Entrance transition once the intro overlay clears */
 .hero-copy,
 .flipbook-column {
     min-width: 0;
@@ -1207,7 +1201,7 @@ html[data-intro="opening"] .flipbook-column {
     padding: 4px 10px 14px 4px;
 }
 
-/* Layered flat cut-paper backdrop slabs (pure craft depth, zero blur/glow!) */
+/* Offset layers behind the hardcover */
 .book-backdrop {
     position: absolute;
     inset: 10px 6px 8px 10px;
@@ -1261,7 +1255,7 @@ html[data-intro="opening"] .flipbook-column {
     transition: none;
 }
 
-/* Stitched cloth hardcover spine */
+/* Hardcover spine */
 .flipbook-spine {
     position: absolute;
     top: -1px;
@@ -1277,23 +1271,6 @@ html[data-intro="opening"] .flipbook-column {
     align-items: center;
     padding-block: 22px;
     z-index: 5;
-}
-
-.flipbook-spine .spine-band {
-    display: block;
-    width: 100%;
-    height: 8px;
-    background-color: var(--orange);
-    border-top: 2px solid var(--black);
-    border-bottom: 2px solid var(--black);
-}
-
-.flipbook-spine .spine-stitch {
-    display: block;
-    width: 10px;
-    height: 4px;
-    background-color: var(--white);
-    border-radius: 2px;
 }
 
 /* Hardcover corner protector caps */
@@ -1442,7 +1419,7 @@ html[data-intro="opening"] .flipbook-column {
     pointer-events: none;
 }
 
-/* Pop-up 3D layers that physically spring UP off the page when landed! */
+/* Raised layers animated when a page settles */
 .pop-layer {
     transform-style: preserve-3d;
     transition: transform 0.48s cubic-bezier(0.22, 1.32, 0.36, 1), opacity 0.3s ease;
@@ -1609,7 +1586,7 @@ html[data-intro="opening"] .flipbook-column {
     box-shadow: 2px 2px 0 var(--black);
 }
 
-/* ---- Chapter 01: Editorial Portrait Intro ---- */
+/* ---- Chapter 01: Profile ---- */
 .intro-page-grid {
     flex: 1;
     min-height: 0;
@@ -1719,7 +1696,7 @@ html[data-intro="opening"] .flipbook-column {
     color: var(--blue);
 }
 
-/* ---- Chapters 02–06: Bespoke Project Showcase Spread ---- */
+/* ---- Chapters 02-06: Project pages ---- */
 .proj-page-media-wrap {
     position: relative;
     flex-shrink: 0;
@@ -2045,7 +2022,7 @@ html[data-intro="opening"] .flipbook-column {
     box-shadow: 1px 1px 0 var(--black);
 }
 
-/* Curling corner hit buttons — FIXED: disabled corners cleanly hide! */
+/* Clickable bottom corner targets (hidden when disabled) */
 .corner-hit {
     position: absolute;
     bottom: 0;
@@ -2199,51 +2176,6 @@ html[data-intro="opening"] .flipbook-column {
 #book-sfx .icon-sound { display: none; }
 #book-sfx[aria-pressed="true"] .icon-muted { display: none; }
 #book-sfx[aria-pressed="true"] .icon-sound { display: block; }
-
-@media (max-width: 520px) {
-    .book-hint { display: none; }
-    .flipbook-stage { padding: 4px 6px 12px 2px; }
-    .book-backdrop-1 { transform: translate3d(6px, 6px, 0); }
-    .book-backdrop-2 { transform: translate3d(3px, 3px, 0); }
-
-    .intro-page-grid {
-        grid-template-columns: 1fr;
-        gap: 10px;
-    }
-
-    .intro-page-photo {
-        width: 144px;
-        height: 158px;
-        min-height: 0;
-        margin: 0 auto;
-    }
-
-    .intro-page-info {
-        align-items: center;
-        text-align: center;
-        gap: 6px;
-    }
-
-    .intro-page-name { font-size: 1.5rem; }
-
-    .intro-page-facts {
-        flex-direction: row;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 5px 12px;
-    }
-
-    .intro-mini-stamp,
-    .intro-page-hint {
-        display: none;
-    }
-
-    .intro-page-info .page-readmore {
-        align-self: center;
-    }
-
-    .book-dots { display: none; }
-}
 
 /* ==========================================================================
    1. Projects Section (Filters + 1 featured full-width + 2×2 rectangle!)
@@ -2784,7 +2716,7 @@ html[data-intro="opening"] .flipbook-column {
     .hero { min-height: auto; padding: 36px 0 48px; }
     .hero-grid, .projects-grid, .contact-grid { grid-template-columns: 1fr; }
 
-    .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
     .achievements-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .achievements-grid > .paper-card { grid-column: auto !important; }
@@ -2838,7 +2770,7 @@ html[data-intro="opening"] .flipbook-column {
 
     .container { padding-inline: 16px; }
     .hero-headline { font-size: clamp(2rem, 9vw, 2.55rem); }
-    .grid-2, .grid-3, .grid-4, .achievements-grid { grid-template-columns: 1fr; }
+    .grid-2, .grid-4, .achievements-grid { grid-template-columns: 1fr; }
     .achievements-grid > .paper-card:last-child { grid-column: auto !important; }
 
     .flipbook-stage { max-width: 100%; padding: 2px 6px 14px 2px; }
@@ -2856,6 +2788,48 @@ html[data-intro="opening"] .flipbook-column {
     .mini-tool-btn { width: 24px; height: 24px; }
     .book-contact-chip { font-size: 0.76rem; padding: 5px 8px; }
     .section { padding: 52px 0; }
+}
+
+@media (max-width: 520px) {
+    .book-hint { display: none; }
+
+    .intro-page-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .intro-page-photo {
+        width: 144px;
+        height: 158px;
+        min-height: 0;
+        margin: 0 auto;
+    }
+
+    .intro-page-info {
+        align-items: center;
+        text-align: center;
+        gap: 6px;
+    }
+
+    .intro-page-name { font-size: 1.5rem; }
+
+    .intro-page-facts {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 5px 12px;
+    }
+
+    .intro-mini-stamp,
+    .intro-page-hint {
+        display: none;
+    }
+
+    .intro-page-info .page-readmore {
+        align-self: center;
+    }
+
+    .book-dots { display: none; }
 }
 
 /* ==========================================================================

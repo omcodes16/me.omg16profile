@@ -24,7 +24,7 @@
         href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Caveat:wght@600;700&display=swap"
         rel="stylesheet" />
 
-    <link rel="stylesheet" href="./style.css?v=20261225g" />
+    <link rel="stylesheet" href="./style.css?v=20261225h" />
 
     <!-- Pre-paint check: skip intro cleanly on repeat visits or reduced motion -->
     <script>
@@ -51,9 +51,8 @@
 </head>
 
 <body>
-    <!-- Loading Screen: Tagda 3D Hardcover Drop → 4-Sheet Fan Burst → Pop-Up Diorama → Portal Zoom (< 2.3 s) -->
+    <!-- Intro loading book sequence -->
     <div id="intro-overlay" class="intro-overlay" aria-label="Loading portfolio">
-        <!-- Flat cut-paper corner burst ticks (pop outward on open — zero blur!) -->
         <div class="intro-burst" aria-hidden="true">
             <span class="burst-tick bt-1"></span>
             <span class="burst-tick bt-2"></span>
@@ -254,7 +253,7 @@
                     </div>
 
                     <div class="flipbook-stage" id="flipbook-stage">
-                        <!-- Flat cut-paper backdrop layers for depth (no blur, no gradients) -->
+                        <!-- Offset backdrop layers behind the book cover -->
                         <div class="book-backdrop book-backdrop-1" aria-hidden="true"></div>
                         <div class="book-backdrop book-backdrop-2" aria-hidden="true"></div>
 
@@ -545,8 +544,8 @@
         </div>
     </div>
 
-    <script src="./data.js?v=20261225g" defer></script>
-    <script src="./app.js?v=20261225g" defer></script>
+    <script src="./data.js?v=20261225h" defer></script>
+    <script src="./app.js?v=20261225i" defer></script>
 </body>
 
 </html>
