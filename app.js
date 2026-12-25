@@ -2540,12 +2540,59 @@
     }
 
     /* ----------------------------------------------------------------------
+       9. Dual Theme Switcher (Editorial Cobalt <-> Executive Slate & Brass)
+       ---------------------------------------------------------------------- */
+    function initThemeToggle() {
+        const btn = document.getElementById('theme-toggle');
+        const text = document.getElementById('theme-toggle-text');
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (!btn) return;
+
+        const THEME_KEY = 'om_portfolio_theme_v1';
+        let switchTimer = 0;
+
+        function applyTheme(theme, animate = false) {
+            const isPro = theme === 'professional';
+            if (animate && !prefersReducedMotion) {
+                root.classList.add('is-theme-switching');
+                window.clearTimeout(switchTimer);
+                switchTimer = window.setTimeout(() => {
+                    root.classList.remove('is-theme-switching');
+                }, 320);
+            }
+            root.setAttribute('data-theme', isPro ? 'professional' : 'editorial');
+            btn.setAttribute('aria-pressed', String(isPro));
+            btn.setAttribute(
+                'aria-label',
+                isPro ? 'Switch to vibrant Editorial theme' : 'Switch to professional Slate & Brass theme'
+            );
+            btn.setAttribute('title', isPro ? 'Switch to Editorial theme' : 'Switch to Professional theme');
+            if (text) text.textContent = isPro ? 'Editorial' : 'Pro';
+            if (themeMeta) themeMeta.setAttribute('content', isPro ? '#141923' : '#1C2E8F');
+            try {
+                localStorage.setItem(THEME_KEY, isPro ? 'professional' : 'editorial');
+            } catch (e) {
+                // Private browsing can block localStorage
+            }
+        }
+
+        const current = root.getAttribute('data-theme') === 'professional' ? 'professional' : 'editorial';
+        applyTheme(current, false);
+
+        btn.addEventListener('click', () => {
+            const next = root.getAttribute('data-theme') === 'professional' ? 'editorial' : 'professional';
+            applyTheme(next, true);
+        });
+    }
+
+    /* ----------------------------------------------------------------------
        Init
        ---------------------------------------------------------------------- */
     const storyEl = document.getElementById('story-text');
     if (storyEl && DATA.profile.storyPlaceholder) {
         storyEl.textContent = DATA.profile.storyPlaceholder;
     }
+    initThemeToggle();
     renderProjects();
     renderJourney();
     renderSkills();

@@ -29,13 +29,23 @@
         href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Caveat:wght@600;700&display=swap"
         rel="stylesheet" />
 
-    <link rel="stylesheet" href="./style.css?v=20261225x" />
+    <link rel="stylesheet" href="./style.css?v=20261225y" />
 
-    <!-- Pre-paint check: skip intro cleanly on repeat visits or reduced motion -->
+    <!-- Pre-paint check: apply saved theme & skip intro cleanly on repeat visits or reduced motion -->
     <script>
         (function () {
             var root = document.documentElement;
             try {
+                var savedTheme = localStorage.getItem('om_portfolio_theme_v1');
+                if (savedTheme === 'professional' || savedTheme === 'editorial') {
+                    root.setAttribute('data-theme', savedTheme);
+                    if (savedTheme === 'professional') {
+                        var tc = document.querySelector('meta[name="theme-color"]');
+                        if (tc) tc.setAttribute('content', '#141923');
+                    }
+                } else {
+                    root.setAttribute('data-theme', 'editorial');
+                }
                 var params = new URLSearchParams(window.location.search);
                 var forceIntro = params.get('intro') === '1';
                 var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -389,20 +399,28 @@
                 <span>Om Giri Goswami</span>
             </a>
 
-            <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">
-                Menu
-            </button>
+            <div class="header-right">
+                <nav class="site-nav" id="site-nav" aria-label="Primary">
+                    <span class="nav-pill-indicator" id="nav-pill-indicator" aria-hidden="true"></span>
+                    <a href="#projects" class="nav-link">Projects</a>
+                    <a href="#about" class="nav-link">About</a>
+                    <a href="#skills" class="nav-link">Skills</a>
+                    <a href="#achievements" class="nav-link">Achievements</a>
+                    <a href="#certificates" class="nav-link">Certificates</a>
+                    <a href="#leadership" class="nav-link">Leadership</a>
+                    <a href="#contact" class="nav-link">Contact</a>
+                </nav>
 
-            <nav class="site-nav" id="site-nav" aria-label="Primary">
-                <span class="nav-pill-indicator" id="nav-pill-indicator" aria-hidden="true"></span>
-                <a href="#projects" class="nav-link">Projects</a>
-                <a href="#about" class="nav-link">About</a>
-                <a href="#skills" class="nav-link">Skills</a>
-                <a href="#achievements" class="nav-link">Achievements</a>
-                <a href="#certificates" class="nav-link">Certificates</a>
-                <a href="#leadership" class="nav-link">Leadership</a>
-                <a href="#contact" class="nav-link">Contact</a>
-            </nav>
+                <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false"
+                    aria-label="Switch to professional Slate & Brass theme" title="Switch theme">
+                    <span class="theme-swatch" aria-hidden="true"></span>
+                    <span class="theme-toggle-text" id="theme-toggle-text">Pro</span>
+                </button>
+
+                <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">
+                    Menu
+                </button>
+            </div>
         </div>
     </header>
 
@@ -823,7 +841,7 @@
     </div>
 
     <script src="./data.js?v=20261225w" defer></script>
-    <script src="./app.js?v=20261225w" defer></script>
+    <script src="./app.js?v=20261225y" defer></script>
 </body>
 
 </html>
