@@ -24,7 +24,7 @@
         href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Caveat:wght@600;700&display=swap"
         rel="stylesheet" />
 
-    <link rel="stylesheet" href="./style.css?v=20261225e" />
+    <link rel="stylesheet" href="./style.css?v=20261225g" />
 
     <!-- Pre-paint check: skip intro cleanly on repeat visits or reduced motion -->
     <script>
@@ -34,7 +34,7 @@
                 var params = new URLSearchParams(window.location.search);
                 var forceIntro = params.get('intro') === '1';
                 var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                var seen = localStorage.getItem('om_popup_book_seen_v3') === '1';
+                var seen = localStorage.getItem('om_popup_book_seen_v4') === '1';
                 if (reduce) {
                     root.setAttribute('data-intro', 'ready');
                     root.setAttribute('data-motion', 'reduced');
@@ -51,29 +51,71 @@
 </head>
 
 <body>
-    <!-- Loading Screen: Closed Book with Om's photo, name, progress ribbon, 3D cover open -->
+    <!-- Loading Screen: Tagda 3D Hardcover Drop → 4-Sheet Fan Burst → Pop-Up Diorama → Portal Zoom (< 2.3 s) -->
     <div id="intro-overlay" class="intro-overlay" aria-label="Loading portfolio">
+        <!-- Flat cut-paper corner burst ticks (pop outward on open — zero blur!) -->
+        <div class="intro-burst" aria-hidden="true">
+            <span class="burst-tick bt-1"></span>
+            <span class="burst-tick bt-2"></span>
+            <span class="burst-tick bt-3"></span>
+            <span class="burst-tick bt-4"></span>
+        </div>
+
         <div class="intro-book-wrap">
+            <!-- Offset flat cut-paper backdrop slabs matching hero book -->
+            <div class="intro-slab intro-slab-1" aria-hidden="true"></div>
+            <div class="intro-slab intro-slab-2" aria-hidden="true"></div>
+
             <div class="intro-book" id="intro-book">
-                <!-- Inside spread revealed as cover & paper sheets fan open in 3D -->
+                <!-- Right ruled paper-edge thickness -->
+                <div class="intro-edge-stack" aria-hidden="true"></div>
+
+                <!-- Inside spread with 3D pop-up diorama badges revealed as cover & sheets fan open -->
                 <div class="intro-inside" aria-hidden="true">
                     <span class="intro-inside-label">VOL. 01 · 2029</span>
-                    <strong>Welcome!</strong>
+                    <strong class="intro-welcome">Welcome!</strong>
                     <span class="intro-inside-bar"></span>
-                    <p>Let's flip through.</p>
+                    <div class="intro-pop-badges">
+                        <span class="ip-badge ip-yellow">Web Apps</span>
+                        <span class="ip-badge ip-green">AI Tools</span>
+                        <span class="ip-badge ip-orange">Robots</span>
+                    </div>
+                    <p class="intro-hand">Let's flip through →</p>
                 </div>
-                <div class="intro-fan-sheet fan-1" aria-hidden="true"></div>
-                <div class="intro-fan-sheet fan-2" aria-hidden="true"></div>
 
-                <!-- Hinged front cover with photo & name -->
+                <!-- 4 staggered cut-paper fan sheets -->
+                <div class="intro-fan-sheet fan-4" aria-hidden="true"></div>
+                <div class="intro-fan-sheet fan-3" aria-hidden="true"></div>
+                <div class="intro-fan-sheet fan-2" aria-hidden="true"></div>
+                <div class="intro-fan-sheet fan-1" aria-hidden="true"></div>
+
+                <!-- Hinged front hardcover with stitched spine, corner caps, photo & seal -->
                 <div class="intro-cover" id="intro-cover">
-                    <div class="intro-spine" aria-hidden="true"></div>
-                    <div class="intro-cover-body">
-                        <div class="intro-photo-frame">
-                            <img src="./images/profile.jpg" alt="Om Giri Goswami" />
+                    <div class="intro-cover-front">
+                        <div class="intro-spine" aria-hidden="true">
+                            <span class="spine-band"></span>
+                            <span class="spine-stitch"></span>
+                            <span class="spine-band"></span>
+                            <span class="spine-stitch"></span>
+                            <span class="spine-band"></span>
                         </div>
-                        <span class="intro-cover-name">Om Giri Goswami</span>
-                        <span class="intro-cover-sub">B.Tech CSE · JEC Jabalpur</span>
+                        <span class="book-cap cap-tr" aria-hidden="true"></span>
+                        <span class="book-cap cap-br" aria-hidden="true"></span>
+                        <div class="intro-cover-body">
+                            <span class="intro-vol-pill">VOL. 01 · 2029</span>
+                            <div class="intro-photo-frame">
+                                <img src="./images/profile.jpg" alt="Om Giri Goswami" />
+                            </div>
+                            <span class="intro-cover-name">Om Giri Goswami</span>
+                            <span class="intro-cover-sub">B.Tech CSE · JEC Jabalpur</span>
+                        </div>
+                    </div>
+                    <div class="intro-cover-back" aria-hidden="true">
+                        <div class="intro-exlibris">
+                            <span>PORTFOLIO FOLIO</span>
+                            <strong>OGG</strong>
+                            <small>JEC Jabalpur</small>
+                        </div>
                     </div>
                 </div>
 
@@ -503,8 +545,8 @@
         </div>
     </div>
 
-    <script src="./data.js?v=20261225f" defer></script>
-    <script src="./app.js?v=20261225f" defer></script>
+    <script src="./data.js?v=20261225g" defer></script>
+    <script src="./app.js?v=20261225g" defer></script>
 </body>
 
 </html>

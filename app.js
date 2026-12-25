@@ -13,7 +13,7 @@
     const DATA = window.PORTFOLIO_DATA;
     if (!DATA) return;
 
-    const STORAGE_KEY = 'om_popup_book_seen_v3';
+    const STORAGE_KEY = 'om_popup_book_seen_v4';
     const root = document.documentElement;
     const prefersReducedMotion =
         window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -52,7 +52,8 @@
     let fpsLowest = Infinity;
 
     const OPEN_START_MS = 0;
-    const INTRO_TOTAL_MS = 1550; // Crisp 3D cover open + welcome beat (< 3 s total)
+    const ZOOM_START_MS = 1650;
+    const INTRO_TOTAL_MS = 2150; // Crisp 4-beat 3D hardcover drop -> fan burst -> diorama -> portal zoom (< 3 s)
 
     function setLoadProgress(ratio) {
         const c = Math.max(0, Math.min(1, ratio));
@@ -133,8 +134,14 @@
         introElapsed += Math.min(50, Math.max(0, now - introLastNow));
         introLastNow = now;
 
-        if (introElapsed >= OPEN_START_MS) {
-            root.setAttribute('data-intro', 'opening');
+        if (introElapsed >= ZOOM_START_MS) {
+            if (root.getAttribute('data-intro') !== 'zooming') {
+                root.setAttribute('data-intro', 'zooming');
+            }
+        } else if (introElapsed >= OPEN_START_MS) {
+            if (root.getAttribute('data-intro') !== 'opening') {
+                root.setAttribute('data-intro', 'opening');
+            }
         }
         if (introElapsed >= INTRO_TOTAL_MS) {
             finishIntro();
@@ -161,7 +168,7 @@
         }
         introActive = true;
         root.setAttribute('data-intro', 'loading');
-        setLoadProgress(0.15);
+        setLoadProgress(0.18);
 
         let doneCount = 0;
         let started = false;
@@ -174,7 +181,7 @@
                 started = true;
                 loadTimer = window.setTimeout(() => {
                     if (introActive) beginOpenAnimation();
-                }, 140);
+                }, 260);
             }
         };
 
@@ -206,14 +213,16 @@
         if (prefersReducedMotion) return;
         window.scrollTo({ top: 0, behavior: 'auto' });
         stopIntroTimers();
-        setLoadProgress(0.3);
+        setLoadProgress(0.25);
         root.setAttribute('data-intro', 'loading');
         introActive = true;
         resetFps();
         loadTimer = window.setTimeout(() => {
             setLoadProgress(1);
-            if (introActive) beginOpenAnimation();
-        }, 260);
+            loadTimer = window.setTimeout(() => {
+                if (introActive) beginOpenAnimation();
+            }, 140);
+        }, 280);
     }
 
     skipBtn?.addEventListener('click', finishIntro);

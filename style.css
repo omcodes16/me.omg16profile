@@ -89,7 +89,8 @@ a {
 }
 
 /* ==========================================================================
-   Loading Overlay (Closed Book with Photo & Name, 3D Cover Open, < 3 s)
+   Loading Overlay — Tagda 4-Beat 3D Pop-Up Hardcover Opening (< 2.3 s)
+   States: loading → opening → zooming → ready
    ========================================================================== */
 
 .intro-overlay {
@@ -103,38 +104,141 @@ a {
     padding: 24px;
     opacity: 1;
     transform: scale(1);
-    transition: opacity 0.36s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+    transition: opacity 0.36s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-intro="zooming"] .intro-overlay {
+    opacity: 0;
+    transform: scale(1.06);
 }
 
 html[data-intro="ready"] .intro-overlay {
     opacity: 0;
-    transform: scale(1.03);
+    transform: scale(1.06);
     pointer-events: none;
     visibility: hidden;
 }
 
 html[data-intro="loading"] body,
-html[data-intro="opening"] body {
+html[data-intro="opening"] body,
+html[data-intro="zooming"] body {
     overflow: hidden;
 }
 
-.intro-book-wrap {
-    perspective: 1500px;
+/* 4 crisp flat cut-paper burst ticks framing the opening pop */
+.intro-burst {
+    position: absolute;
+    width: min(470px, 94vw);
+    height: min(490px, 82svh);
+    pointer-events: none;
 }
+
+.burst-tick {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    opacity: 0;
+    transform: scale(0.4);
+    transition: transform 0.45s cubic-bezier(0.22, 1.4, 0.36, 1), opacity 0.25s ease;
+}
+
+.bt-1 { top: 0; left: 0; border-top: 6px solid var(--yellow); border-left: 6px solid var(--yellow); }
+.bt-2 { top: 0; right: 0; border-top: 6px solid var(--green); border-right: 6px solid var(--green); }
+.bt-3 { bottom: 0; left: 0; border-bottom: 6px solid var(--orange); border-left: 6px solid var(--orange); }
+.bt-4 { bottom: 0; right: 0; border-bottom: 6px solid var(--white); border-right: 6px solid var(--white); }
+
+html[data-intro="opening"] .burst-tick {
+    opacity: 1;
+    transform: scale(1);
+}
+
+html[data-intro="opening"] .bt-1 { transform: translate3d(-12px, -12px, 0) scale(1); }
+html[data-intro="opening"] .bt-2 { transform: translate3d(12px, -12px, 0) scale(1); }
+html[data-intro="opening"] .bt-3 { transform: translate3d(-12px, 12px, 0) scale(1); }
+html[data-intro="opening"] .bt-4 { transform: translate3d(12px, 12px, 0) scale(1); }
+
+html[data-intro="zooming"] .burst-tick {
+    opacity: 0;
+    transform: scale(1.35);
+}
+
+.intro-book-wrap {
+    position: relative;
+    perspective: 1700px;
+}
+
+/* Offset flat cut-paper backdrop slabs matching hero book */
+.intro-slab {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+    border: 3px solid var(--black);
+    pointer-events: none;
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.58s cubic-bezier(0.22, 1.25, 0.36, 1), opacity 0.3s ease;
+}
+
+.intro-slab-1 { background-color: var(--green); z-index: 0; transform: translate3d(10px, 10px, 0); }
+.intro-slab-2 { background-color: var(--orange); z-index: 1; transform: translate3d(5px, 5px, 0); }
+
+html[data-intro="opening"] .intro-slab-1 { transform: translate3d(20px, 18px, 0); }
+html[data-intro="opening"] .intro-slab-2 { transform: translate3d(11px, 9px, 0); }
+html[data-intro="zooming"] .intro-slab { opacity: 0; transform: translate3d(0, 0, 0) scale(1.14); }
 
 .intro-book {
     position: relative;
-    width: min(300px, 82vw);
-    height: min(388px, 68svh);
+    z-index: 2;
+    width: min(316px, 82vw);
+    height: min(410px, 68svh);
     transform-style: preserve-3d;
-    transform: translate3d(0, 0, 0);
-    transition: transform 0.65s cubic-bezier(0.22, 0.88, 0.3, 1);
+    transform: rotateY(-16deg) rotateX(8deg) translate3d(0, 0, 0);
+    transition: transform 0.72s cubic-bezier(0.22, 1.12, 0.3, 1);
+    animation: intro-book-drop 0.52s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+@keyframes intro-book-drop {
+    from {
+        opacity: 0;
+        transform: rotateY(-28deg) rotateX(18deg) translate3d(0, -48px, 0) scale(0.86);
+    }
+    to {
+        opacity: 1;
+        transform: rotateY(-16deg) rotateX(8deg) translate3d(0, 0, 0) scale(1);
+    }
 }
 
 html[data-intro="opening"] .intro-book {
-    transform: translate3d(0, -6px, 0) scale(1.03);
+    transform: rotateY(-3deg) rotateX(3deg) translate3d(12px, -6px, 0) scale(1.04);
 }
 
+html[data-intro="zooming"] .intro-book {
+    transform: rotateY(0deg) rotateX(0deg) translate3d(0, -12px, 0) scale(1.18);
+}
+
+/* Ruled paper fore-edge stack on right side of closed book */
+.intro-edge-stack {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    right: -12px;
+    width: 14px;
+    border: 3px solid var(--black);
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+    background-color: var(--white);
+    background-image: repeating-linear-gradient(
+        90deg,
+        var(--white) 0px,
+        var(--white) 2px,
+        #111111 2px,
+        #111111 3.5px
+    );
+    box-shadow: 0 6px 0 var(--black);
+    z-index: 0;
+}
+
+/* Inside welcome spread with 3D pop-up diorama badges */
 .intro-inside {
     position: absolute;
     inset: 0;
@@ -142,42 +246,108 @@ html[data-intro="opening"] .intro-book {
     color: var(--black);
     border: 4px solid var(--black);
     border-radius: var(--radius);
-    box-shadow: var(--shadow-lg);
-    padding: 28px 24px;
+    box-shadow: 0 0 0 3px var(--white), 10px 10px 0 var(--black);
+    padding: 28px 22px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    gap: 14px;
+    gap: 12px;
+    transform-style: preserve-3d;
 }
 
 .intro-inside-label {
-    font-size: 1rem;
+    font-size: 0.92rem;
     font-weight: 800;
     color: var(--blue);
-    letter-spacing: 0.04em;
+    letter-spacing: 0.08em;
+    padding: 3px 10px;
+    background-color: #EEF3FF;
+    border: 2px solid var(--black);
+    border-radius: 6px;
 }
 
-.intro-inside strong {
-    font-size: 2.15rem;
+.intro-welcome {
+    font-size: 2.3rem;
     font-weight: 800;
     line-height: 1;
+    letter-spacing: -0.03em;
+    transform: translate3d(0, 12px, 0) scale(0.88);
+    opacity: 0;
+    transition: transform 0.48s cubic-bezier(0.22, 1.4, 0.36, 1) 0.24s, opacity 0.28s ease 0.2s;
+}
+
+html[data-intro="opening"] .intro-welcome,
+html[data-intro="zooming"] .intro-welcome {
+    opacity: 1;
+    transform: translate3d(0, 0, 26px) scale(1);
 }
 
 .intro-inside-bar {
-    width: 72px;
+    width: 82px;
     height: 8px;
     background-color: var(--green);
     border: 2px solid var(--black);
+    box-shadow: 2px 2px 0 var(--black);
+    transform: scaleX(0);
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.32s;
 }
 
-.intro-inside p {
-    margin: 0;
-    font-size: 1.05rem;
+html[data-intro="opening"] .intro-inside-bar,
+html[data-intro="zooming"] .intro-inside-bar {
+    transform: scaleX(1);
+}
+
+.intro-pop-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.ip-badge {
+    padding: 5px 10px;
+    border: 2px solid var(--black);
+    border-radius: 8px;
+    box-shadow: 3px 3px 0 var(--black);
+    font-size: 0.84rem;
+    font-weight: 800;
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.7);
+    transition: transform 0.46s cubic-bezier(0.22, 1.45, 0.36, 1), opacity 0.24s ease;
+}
+
+.ip-yellow { background-color: var(--yellow); transition-delay: 0.34s; }
+.ip-green { background-color: var(--green); transition-delay: 0.42s; }
+.ip-orange { background-color: var(--orange); color: var(--white); transition-delay: 0.5s; }
+
+html[data-intro="opening"] .ip-badge,
+html[data-intro="zooming"] .ip-badge {
+    opacity: 1;
+    transform: translate3d(0, 0, 32px) scale(1);
+}
+
+.intro-hand {
+    margin: 6px 0 0;
+    font-family: var(--font-hand);
+    font-size: 1.55rem;
     font-weight: 700;
+    color: var(--blue);
+    line-height: 1;
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+    transition: opacity 0.28s ease 0.54s, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.54s;
 }
 
+html[data-intro="opening"] .intro-hand,
+html[data-intro="zooming"] .intro-hand {
+    opacity: 1;
+    transform: translate3d(0, 0, 16px);
+}
+
+/* 4 staggered cut-paper fan sheets bursting open in 3D */
 .intro-fan-sheet {
     position: absolute;
     inset: 0;
@@ -186,89 +356,169 @@ html[data-intro="opening"] .intro-book {
     transform-origin: left center;
     transform-style: preserve-3d;
     transform: rotateY(0deg);
+    box-shadow: 4px 4px 0 rgba(17, 17, 17, 0.28);
     will-change: transform;
 }
 
-.fan-1 {
-    background-color: var(--green);
-    transition: transform 0.72s cubic-bezier(0.22, 0.88, 0.3, 1) 0.14s;
-}
+.fan-4 { background-color: var(--white); transition: transform 0.68s cubic-bezier(0.22, 0.9, 0.28, 1) 0.22s; }
+.fan-3 { background-color: var(--yellow); transition: transform 0.72s cubic-bezier(0.22, 0.9, 0.28, 1) 0.16s; }
+.fan-2 { background-color: var(--green); transition: transform 0.76s cubic-bezier(0.22, 0.9, 0.28, 1) 0.1s; }
+.fan-1 { background-color: var(--orange); transition: transform 0.8s cubic-bezier(0.22, 0.9, 0.28, 1) 0.05s; }
 
-.fan-2 {
-    background-color: var(--orange);
-    transition: transform 0.76s cubic-bezier(0.22, 0.88, 0.3, 1) 0.07s;
-}
+html[data-intro="opening"] .fan-4,
+html[data-intro="zooming"] .fan-4 { transform: rotateY(-74deg); }
+html[data-intro="opening"] .fan-3,
+html[data-intro="zooming"] .fan-3 { transform: rotateY(-98deg); }
+html[data-intro="opening"] .fan-2,
+html[data-intro="zooming"] .fan-2 { transform: rotateY(-122deg); }
+html[data-intro="opening"] .fan-1,
+html[data-intro="zooming"] .fan-1 { transform: rotateY(-146deg); }
 
-html[data-intro="opening"] .fan-1 { transform: rotateY(-92deg); }
-html[data-intro="opening"] .fan-2 { transform: rotateY(-128deg); }
-
+/* Hinged hardcover front & inside ex-libris bookplate */
 .intro-cover {
     position: absolute;
     inset: 0;
-    background-color: var(--yellow);
-    color: var(--black);
-    border: 4px solid var(--white);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-lg);
     transform-origin: left center;
     transform-style: preserve-3d;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
     transform: rotateY(0deg);
-    transition: transform 0.84s cubic-bezier(0.22, 0.88, 0.3, 1);
-    overflow: hidden;
+    transition: transform 0.86s cubic-bezier(0.22, 0.9, 0.28, 1);
     will-change: transform;
 }
 
-html[data-intro="opening"] .intro-cover {
-    transform: rotateY(-158deg);
+html[data-intro="opening"] .intro-cover,
+html[data-intro="zooming"] .intro-cover {
+    transform: rotateY(-166deg);
 }
 
-.intro-spine {
+.intro-cover-front,
+.intro-cover-back {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 18px;
-    background-color: var(--black);
+    inset: 0;
+    border-radius: var(--radius);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
 }
 
-.intro-cover-body {
+.intro-cover-front {
+    background-color: var(--yellow);
+    color: var(--black);
+    border: 4px solid var(--white);
+    box-shadow: 0 0 0 3px var(--black), 10px 10px 0 var(--black);
+}
+
+.intro-cover-back {
+    transform: rotateY(180deg);
+    background-color: var(--yellow);
+    border: 4px solid var(--black);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.intro-exlibris {
+    width: 100%;
     height: 100%;
-    padding: 24px 20px 24px 36px;
+    background-color: var(--white);
+    border: 3px dashed var(--black);
+    border-radius: 8px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 16px;
+    gap: 8px;
+    color: var(--black);
     text-align: center;
 }
 
+.intro-exlibris span { font-size: 0.78rem; font-weight: 800; color: var(--blue); letter-spacing: 0.1em; }
+.intro-exlibris strong { font-size: 2.8rem; font-weight: 800; line-height: 1; color: var(--orange); }
+.intro-exlibris small { font-size: 0.9rem; font-weight: 700; }
+
+/* Matching stitched black-and-orange hardcover spine */
+.intro-spine {
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    left: -1px;
+    width: 24px;
+    background-color: var(--black);
+    border-right: 3px solid var(--white);
+    border-radius: 9px 0 0 9px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    align-items: center;
+    padding-block: 22px;
+}
+
+.intro-spine .spine-band {
+    display: block;
+    width: 100%;
+    height: 8px;
+    background-color: var(--orange);
+    border-top: 2px solid var(--black);
+    border-bottom: 2px solid var(--black);
+}
+
+.intro-spine .spine-stitch {
+    display: block;
+    width: 10px;
+    height: 4px;
+    background-color: var(--white);
+    border-radius: 2px;
+}
+
+.intro-cover-body {
+    height: 100%;
+    padding: 20px 20px 22px 42px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    text-align: center;
+}
+
+.intro-vol-pill {
+    padding: 3px 10px;
+    background-color: var(--green);
+    color: var(--black);
+    border: 2px solid var(--black);
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    box-shadow: 2px 2px 0 var(--black);
+}
+
 .intro-photo-frame {
-    width: 164px;
-    height: 164px;
+    width: 158px;
+    height: 158px;
     border: 4px solid var(--black);
     border-radius: var(--radius);
     overflow: hidden;
     background-color: #EEF3FF;
-    box-shadow: var(--shadow-sm);
+    box-shadow: 4px 4px 0 var(--black);
 }
 
 .intro-photo-frame img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 22%;
+    object-position: 50% 20%;
 }
 
 .intro-cover-name {
-    font-size: 1.65rem;
+    font-size: 1.62rem;
     font-weight: 800;
-    line-height: 1.1;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
 }
 
 .intro-cover-sub {
-    font-size: 1rem;
+    font-size: 0.94rem;
     font-weight: 700;
     color: var(--black);
 }
@@ -276,9 +526,9 @@ html[data-intro="opening"] .intro-cover {
 /* Loading Bookmark Progress Ribbon */
 .intro-ribbon {
     position: absolute;
-    bottom: -66px;
-    left: 36px;
-    width: 76px;
+    bottom: -68px;
+    left: 42px;
+    width: 82px;
     padding: 10px 8px;
     background-color: var(--orange);
     border: 3px solid var(--white);
@@ -288,12 +538,13 @@ html[data-intro="opening"] .intro-cover {
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    transition: opacity 0.25s ease, transform 0.28s ease;
+    transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html[data-intro="opening"] .intro-ribbon {
+html[data-intro="opening"] .intro-ribbon,
+html[data-intro="zooming"] .intro-ribbon {
     opacity: 0;
-    transform: translate3d(0, -18px, 0);
+    transform: translate3d(0, -24px, 0);
 }
 
 .intro-ribbon-track {
@@ -316,10 +567,11 @@ html[data-intro="opening"] .intro-ribbon {
 }
 
 .intro-ribbon-pct {
-    font-size: 1rem;
+    font-size: 0.96rem;
     font-weight: 800;
     color: var(--white);
     line-height: 1;
+    font-variant-numeric: tabular-nums;
 }
 
 .skip-btn {
