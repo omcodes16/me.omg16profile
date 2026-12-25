@@ -1,749 +1,433 @@
-// --- 1. NEURAL CONSTELLATION MESH + AURORA WAVES ---
-        const canvas = document.getElementById('particles-bg');
-        const ctx = canvas.getContext('2d');
-        const auroraCanvas = document.getElementById('aurora-bg');
-        const actx = auroraCanvas.getContext('2d');
-        let W, H;
-        function resizeCanvases() {
-            W = window.innerWidth; H = window.innerHeight;
-            canvas.width = W; canvas.height = H;
-            auroraCanvas.width = W; auroraCanvas.height = H;
+/* ==========================================================================
+   Om Giri Goswami — Pop-Up Book Portfolio Interactions
+   Lightweight vanilla JS:
+   - Real loading progress → bookmark ribbon (scaleY only)
+   - 3-second opening choreography (first visit only, skippable, reduced-motion safe)
+   - Subtle mouse-tilt parallax on the 3D CSS book
+   - Pointer-event draggable cut-paper stickers
+   - "Open my work" 3D page turn into Projects
+   ========================================================================== */
+
+(() => {
+    'use strict';
+
+    const STORAGE_KEY = 'om_popup_book_seen_v1';
+    const root = document.documentElement;
+    const bookMover = document.getElementById('book-mover');
+    const bookTilt = document.getElementById('book-tilt');
+    const bookmarkFill = document.getElementById('bookmark-fill');
+    const bookmarkPct = document.getElementById('bookmark-pct');
+    const skipBtn = document.getElementById('skip-intro');
+    const replayBtn = document.getElementById('replay-intro');
+    const openWorkBtn = document.getElementById('open-work-btn');
+    const replayTurnBtn = document.getElementById('replay-turn-btn');
+    const turnLeaf = document.getElementById('turn-leaf');
+    const menuToggle = document.getElementById('menu-toggle');
+    const siteNav = document.getElementById('site-nav');
+    const contactForm = document.getElementById('contact-form');
+    const formStatus = document.getElementById('form-status');
+
+    const prefersReducedMotion =
+        window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointer =
+        window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+
+    let introTimers = [];
+    let isIntroActive = false;
+
+    /* ----------------------------------------------------------------------
+       Geometry helper: compute center offset for the opening book
+       ---------------------------------------------------------------------- */
+    function measureIntroOffsets() {
+        if (!bookMover) return;
+
+        // Measure the resting position without intro offsets
+        const prevState = root.getAttribute('data-intro');
+        const prevTransition = bookMover.style.transition;
+        bookMover.style.transition = 'none';
+        root.style.setProperty('--intro-dx', '0px');
+        root.style.setProperty('--intro-dy', '0px');
+        root.style.setProperty('--intro-scale', '1');
+        root.style.setProperty('--intro-open-shift', '0px');
+
+        const rect = bookMover.getBoundingClientRect();
+        const isMobile = window.innerWidth <= 980;
+        const closedW = rect.width;
+
+        // Center of the CLOSED book box (relative to viewport center)
+        const targetX = window.innerWidth * 0.5;
+        const targetY = window.innerHeight * (isMobile ? 0.44 : 0.46);
+        const currentCenterX = rect.left + rect.width * 0.5;
+        const currentCenterY = rect.top + rect.height * 0.5;
+
+        // Account for resting book shift (popup-book translates right by 0.5 * book-w when open)
+        const dx = Math.round(targetX - currentCenterX);
+        const dy = Math.round(targetY - currentCenterY);
+        const scale = isMobile ? 0.94 : Math.min(1.12, Math.max(0.96, window.innerWidth / 1280));
+        // Both closed cover and open spread share the same visual center inside popup-book
+        const openShift = 0;
+
+        root.style.setProperty('--intro-dx', `${dx}px`);
+        root.style.setProperty('--intro-dy', `${dy}px`);
+        root.style.setProperty('--intro-scale', scale.toFixed(3));
+        root.style.setProperty('--intro-open-shift', `${openShift}px`);
+
+        // Force reflow only if needed during active intro setup
+        if (prevState) {
+            void bookMover.offsetHeight;
         }
-        resizeCanvases();
-        window.addEventListener('resize', resizeCanvases);
+        bookMover.style.transition = prevTransition;
+    }
 
-        const particles = [];
-        let mouseX = 0, mouseY = 0, targetX = 0, targetY = 0;
-        let rawMouseX = W / 2, rawMouseY = H / 2;
-        const PARTICLE_COUNT = window.innerWidth < 768 ? 20 : 45;
-        const CONNECTION_DIST = window.innerWidth < 768 ? 90 : 130;
-        const MOUSE_RADIUS = 200;
+    function clearIntroTimers() {
+        introTimers.forEach((id) => window.clearTimeout(id));
+        introTimers = [];
+    }
 
-        class Particle {
-            constructor() {
-                this.x = Math.random() * W;
-                this.y = Math.random() * H;
-                this.baseSize = Math.random() * 2 + 0.5;
-                this.size = this.baseSize;
-                this.vx = (Math.random() - 0.5) * 0.4;
-                this.vy = (Math.random() - 0.5) * 0.4;
-                this.opacity = Math.random() * 0.4 + 0.1;
-                this.depth = Math.random(); // 0 = far, 1 = close
-                this.hue = Math.random() > 0.5 ? 185 : 280; // cyan or purple
-                this.parallaxFactor = this.depth * 0.015 + 0.002;
-            }
-            update() {
-                // Mouse attraction
-                const dx = rawMouseX - this.x;
-                const dy = rawMouseY - this.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-                if (dist < MOUSE_RADIUS && dist > 0) {
-                    const force = (MOUSE_RADIUS - dist) / MOUSE_RADIUS * 0.008;
-                    this.vx += dx * force;
-                    this.vy += dy * force;
-                }
+    function schedule(fn, ms) {
+        const id = window.setTimeout(fn, ms);
+        introTimers.push(id);
+    }
 
-                // Damping
-                this.vx *= 0.98;
-                this.vy *= 0.98;
-
-                this.x += this.vx;
-                this.y += this.vy;
-
-                // Wrap edges
-                if (this.x < -20) this.x = W + 20;
-                if (this.x > W + 20) this.x = -20;
-                if (this.y < -20) this.y = H + 20;
-                if (this.y > H + 20) this.y = -20;
-
-                // Pulsing size
-                this.size = this.baseSize + Math.sin(Date.now() * 0.002 + this.x * 0.01) * 0.5;
-
-                // Parallax offset
-                targetX += (mouseX - targetX) * 0.03;
-                targetY += (mouseY - targetY) * 0.03;
-                return {
-                    displayX: this.x + (targetX * this.parallaxFactor),
-                    displayY: this.y + (targetY * this.parallaxFactor)
-                };
-            }
+    function setProgress(ratio) {
+        const clamped = Math.max(0, Math.min(1, ratio));
+        if (bookmarkFill) {
+            bookmarkFill.style.transform = `scaleY(${clamped.toFixed(3)})`;
         }
-
-        // Init particles
-        for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(new Particle());
-
-        // Aurora wave state
-        let auroraTime = 0;
-
-        function drawAurora() {
-            actx.clearRect(0, 0, W, H);
-            auroraTime += 0.003;
-
-            const bands = 2; // Reduced for performance
-            for (let b = 0; b < bands; b++) {
-                actx.beginPath();
-                const yBase = H * (0.2 + b * 0.3);
-                actx.moveTo(0, yBase);
-
-                for (let x = 0; x <= W; x += 25) { // Increased step size for performance
-                    const wave1 = Math.sin(x * 0.003 + auroraTime * (1 + b * 0.3)) * 60;
-                    const wave2 = Math.sin(x * 0.006 + auroraTime * 1.5 + b) * 30;
-                    const y = yBase + wave1 + wave2;
-                    actx.lineTo(x, y);
-                }
-
-                actx.lineTo(W, H);
-                actx.lineTo(0, H);
-                actx.closePath();
-
-                const hue1 = 185 + b * 30 + Math.sin(auroraTime + b) * 20;
-                const hue2 = 260 + b * 15 + Math.sin(auroraTime * 0.7 + b) * 30;
-                const grad = actx.createLinearGradient(0, yBase - 100, 0, yBase + 200);
-                grad.addColorStop(0, `hsla(${hue1}, 80%, 60%, 0)`);
-                grad.addColorStop(0.3, `hsla(${hue1}, 80%, 60%, 0.03)`);
-                grad.addColorStop(0.6, `hsla(${hue2}, 70%, 50%, 0.02)`);
-                grad.addColorStop(1, `hsla(${hue2}, 70%, 50%, 0)`);
-                actx.fillStyle = grad;
-                actx.fill();
-            }
+        if (bookmarkPct) {
+            bookmarkPct.textContent = `${Math.round(clamped * 100)}%`;
         }
+    }
 
-        function animateBackground() {
-            ctx.clearRect(0, 0, W, H);
-
-            // Calculate all positions first
-            const positions = particles.map(p => {
-                const pos = p.update();
-                return { p, ...pos };
-            });
-
-            // Draw connections (Neural Mesh)
-            for (let i = 0; i < positions.length; i++) {
-                for (let j = i + 1; j < positions.length; j++) {
-                    const a = positions[i], b = positions[j];
-                    const dx = a.displayX - b.displayX;
-                    const dy = a.displayY - b.displayY;
-                    const dist = Math.sqrt(dx * dx + dy * dy);
-                    if (dist < CONNECTION_DIST) {
-                        const opacity = (1 - dist / CONNECTION_DIST) * 0.15;
-                        const avgHue = (a.p.hue + b.p.hue) / 2;
-                        ctx.strokeStyle = `hsla(${avgHue}, 80%, 65%, ${opacity})`;
-                        ctx.lineWidth = (1 - dist / CONNECTION_DIST) * 1.2;
-                        ctx.beginPath();
-                        ctx.moveTo(a.displayX, a.displayY);
-                        ctx.lineTo(b.displayX, b.displayY);
-                        ctx.stroke();
-                    }
-                }
-            }
-
-            // Draw Nodes
-            positions.forEach(({ p, displayX, displayY }) => {
-                // Soft halo (optimized instead of createRadialGradient per node)
-                ctx.fillStyle = `hsla(${p.hue}, 80%, 60%, ${p.opacity * 0.15})`;
-                ctx.beginPath();
-                ctx.arc(displayX, displayY, p.size * 3.5, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Core dot
-                ctx.fillStyle = `hsla(${p.hue}, 80%, 80%, ${p.opacity * 1.5})`;
-                ctx.beginPath();
-                ctx.arc(displayX, displayY, p.size, 0, Math.PI * 2);
-                ctx.fill();
-            });
-
-            // Aurora
-            drawAurora();
-
-            requestAnimationFrame(animateBackground);
+    function markSeen() {
+        try {
+            localStorage.setItem(STORAGE_KEY, '1');
+        } catch (e) {
+            // Ignore storage errors (private browsing)
         }
-        animateBackground();
+    }
 
-        // --- 2. THEME & MOUSE LOGIC ---
-        document.addEventListener('mousemove', (e) => {
-            mouseX = (e.clientX - window.innerWidth / 2);
-            mouseY = (e.clientY - window.innerHeight / 2);
-            rawMouseX = e.clientX;
-            rawMouseY = e.clientY;
-            const headline = document.getElementById('hero-headline');
-            if(headline && window.innerWidth > 1024) {
-                headline.style.transform = `rotateY(${mouseX / 35}deg) rotateX(${-mouseY / 35}deg)`;
-            }
-        });
+    function finishIntro() {
+        clearIntroTimers();
+        isIntroActive = false;
+        setProgress(1);
+        root.setAttribute('data-intro', 'ready');
+        markSeen();
+    }
 
-        function setCoreEnergy(primary, accent, secondary, dot) {
-            document.documentElement.style.setProperty('--primary-color', primary);
-            document.documentElement.style.setProperty('--accent-glow', accent);
-            document.documentElement.style.setProperty('--secondary-accent', secondary);
-            document.querySelectorAll('.color-dot').forEach(el => el.classList.remove('active'));
-            if (dot) dot.classList.add('active');
-        }
+    /* ----------------------------------------------------------------------
+       Real loading progress tracker (fonts + document + key preview images)
+       ---------------------------------------------------------------------- */
+    function trackRealLoadingProgress(onDone) {
+        const criticalAssets = [
+            './jec-resolve-app.png',
+            './robo-close-up.png',
+            './door-lock.png',
+            './hygiene.png',
+            './winning-moment.png',
+        ];
 
-        // --- 3. SCROLL REVEAL & NAV ---
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('active'); });
-        }, { threshold: 0.15 });
-        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        const totalTasks = criticalAssets.length + 2; // + fonts + window load
+        let completed = 0;
+        let finished = false;
 
-        const scrollProgress = document.getElementById('scroll-progress');
-        window.addEventListener('scroll', () => {
-            const h = document.documentElement, b = document.body, st = 'scrollTop', sh = 'scrollHeight';
-            const percent = (h[st] || b[st]) / ((h[sh] || b[sh]) - h.clientHeight) * 100;
-            if(scrollProgress) scrollProgress.style.width = percent + "%";
-            
-            // Scroll Spy
-            let current = 'hero';
-            document.querySelectorAll('section').forEach(s => {
-                if (window.scrollY >= (s.offsetTop - s.clientHeight / 3)) current = s.getAttribute('id');
-            });
-            document.querySelectorAll('.nav-link').forEach(l => {
-                l.classList.remove('active-nav');
-                if (l.getAttribute('href').includes(current)) l.classList.add('active-nav');
-            });
-        });
-
-        // --- 4. CINEMATIC ROBOT REVEAL (NAV CLICK) ---
-        function triggerIdentityPulse() {
-            const overlay = document.getElementById('preloader');
-            if(!overlay) return;
-            document.body.style.overflow = 'hidden';
-            overlay.style.display = 'flex';
-            setTimeout(() => overlay.classList.add('active'), 10);
-            
-            setTimeout(() => {
-                overlay.style.opacity = '0';
-                setTimeout(() => {
-                    overlay.classList.remove('active');
-                    overlay.style.opacity = '1'; overlay.style.display = 'none';
-                    document.body.style.overflow = '';
-                }, 800);
-            }, 3000);
-        }
-
-        // --- 5. SECRET GAME: VOID RUNNER (FULLSCREEN) ---
-        let gameActive = false;
-        function triggerScanning() {
-            const scanLine = document.getElementById('scan-line');
-            const btn = document.getElementById('fingerprint-btn');
-            btn.classList.add('opacity-0', 'scale-0');
-            scanLine.style.transform = 'scaleY(1)';
-            
-            setTimeout(() => {
-                document.getElementById('game-overlay').classList.remove('hidden');
-                document.body.style.overflow = 'hidden';
-                initVoidRunner();
-            }, 1000);
-        }
-
-        function initVoidRunner() {
-            const cvs = document.getElementById('game-canvas');
-            const gctx = cvs.getContext('2d');
-            const overlay = document.getElementById('game-ui-overlay');
-            
-            cvs.width = window.innerWidth; cvs.height = window.innerHeight;
-
-            let score = 0;
-            let player = { x: 150, y: cvs.height - 100, r: 20, dy: 0, jumpPower: -18, gravity: 0.8, grounded: true };
-            let obstacles = [];
-            let frame = 0;
-            let gameSpeed = 10;
-            gameActive = false;
-
-            let highSync = localStorage.getItem('void_high_sync') || 0;
-            const updateUI = () => {
-                const sEl = document.getElementById('game-score');
-                const hEl = document.getElementById('game-high-score');
-                if(sEl) sEl.innerText = score.toString().padStart(4, '0');
-                if(hEl) hEl.innerText = highSync.toString().padStart(4, '0');
-            };
-            updateUI();
-
-            window.startGame = () => {
-                gameActive = true;
-                overlay.classList.add('hidden');
-                document.getElementById('game-over-overlay').classList.add('hidden');
-                requestAnimationFrame(gameLoop);
-            };
-
-            window.resetGame = () => {
-                score = 0; frame = 0; gameSpeed = 10; obstacles = []; 
-                player.y = cvs.height - 100; player.dy = 0; player.grounded = true;
-                updateUI();
-                startGame();
-            };
-
-            const doJump = (e) => { 
-                if(!gameActive) return;
-                if(player.grounded) { player.dy = player.jumpPower; player.grounded = false; } 
-                if(e && e.type === 'pointerdown') e.preventDefault();
-            };
-
-            // Enhanced Universal Controls
-            window.addEventListener('keydown', (e) => { if(e.code === 'Space' || e.code === 'ArrowUp') doJump(); });
-            window.addEventListener('pointerdown', doJump, { passive: false });
-            window.addEventListener('touchstart', (e) => { if(gameActive) e.preventDefault(); }, { passive: false });
-
-            function gameLoop() {
-                if(!gameActive) return;
-                gctx.clearRect(0, 0, cvs.width, cvs.height);
-
-                // Ground Line
-                gctx.strokeStyle = 'rgba(0, 240, 255, 0.2)';
-                gctx.lineWidth = 2;
-                gctx.beginPath(); gctx.moveTo(0, cvs.height - 80); gctx.lineTo(cvs.width, cvs.height - 80); gctx.stroke();
-
-                // Player Physics
-                player.dy += player.gravity;
-                player.y += player.dy;
-                if (player.y > cvs.height - 100) { player.y = cvs.height - 100; player.dy = 0; player.grounded = true; }
-
-                // Draw Player (Glowing Orb)
-                gctx.shadowBlur = 30; gctx.shadowColor = '#00f0ff';
-                gctx.fillStyle = '#dbfcff';
-                gctx.beginPath(); gctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); gctx.fill();
-                gctx.shadowBlur = 0;
-
-                // Obstacle Generation
-                if (frame % Math.floor(100 / (gameSpeed/10)) === 0) {
-                    obstacles.push({ x: cvs.width, w: 40, h: 60 + Math.random() * 40 });
-                }
-
-                obstacles.forEach((o, i) => {
-                    o.x -= gameSpeed;
-                    
-                    // Style Obstacle (Neon Spike)
-                    gctx.fillStyle = '#9400e4';
-                    gctx.shadowBlur = 15; gctx.shadowColor = '#9400e4';
-                    gctx.beginPath();
-                    gctx.moveTo(o.x, cvs.height - 80);
-                    gctx.lineTo(o.x + o.w/2, cvs.height - 80 - o.h);
-                    gctx.lineTo(o.x + o.w, cvs.height - 80);
-                    gctx.fill();
-
-                    // Collision Check
-                    if (Math.abs(o.x - player.x) < 30 && player.y > cvs.height - 80 - o.h) {
-                        gameActive = false;
-                        if(score > highSync) {
-                            highSync = score;
-                            localStorage.setItem('void_high_sync', highSync);
-                        }
-                        showGameOver();
-                    }
-
-                    if (o.x < -100) { obstacles.splice(i, 1); score += 10; gameSpeed += 0.1; updateUI(); }
-                });
-
-                frame++;
-                if (gameActive) requestAnimationFrame(gameLoop);
-            }
-
-            function showGameOver() {
-                const goOverlay = document.getElementById('game-over-overlay');
-                document.getElementById('final-score').innerText = score.toString().padStart(4, '0');
-                document.getElementById('top-performer').innerText = highSync.toString().padStart(4, '0');
-                goOverlay.classList.remove('hidden');
-            }
-        }
-
-        // Initialize mobile menu
-        document.getElementById('mobile-menu-btn').onclick = () => document.getElementById('mobile-menu').classList.toggle('hidden');
-        
-        // --- 6. FORM LOGIC ---
-        function closeModal() { document.getElementById('success-modal').classList.add('hidden'); document.body.style.overflow = ''; }
-        document.getElementById('contact-form')?.addEventListener('submit', (e) => {
-            e.preventDefault();
-            document.getElementById('success-modal').classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-            e.target.reset();
-        });
-        
-        window.triggerIdentityPulse = triggerIdentityPulse;
-        window.triggerScanning = triggerScanning;
-        window.closeModal = closeModal;
-        
-        // --- 7. DEEP DIVE TOGGLE ---
-        window.toggleDeepDive = function(btn) {
-            const card = btn.closest('.interactive-card');
-            const content = card.querySelector('.deep-dive-content');
-            const isExpanded = content.classList.toggle('expanded');
-            
-            // UI Feedback
-            if(isExpanded) {
-                btn.innerHTML = 'Close Dive';
-                btn.classList.add('bg-primary', 'text-surface');
-                btn.classList.remove('bg-primary/20', 'text-primary');
-            } else {
-                btn.innerHTML = 'Deep Dive';
-                btn.classList.remove('bg-primary', 'text-surface');
-                btn.classList.add('bg-primary/20', 'text-primary');
+        const bump = () => {
+            if (finished) return;
+            completed += 1;
+            setProgress(completed / totalTasks);
+            if (completed >= totalTasks) {
+                finished = true;
+                onDone();
             }
         };
 
-        // --- 8. DYNAMIC TYPING ENGINE ---
-        const typingEl = document.getElementById('dynamic-text');
-        const phrases = [
-            "intelligent Arduino simulations",
-            "autonomous IoT ecosystems",
-            "responsive web architectures",
-            "high-speed embedded logic",
-            "future-ready circuits"
-        ];
-        let pIdx = 0;
-        let cIdx = 0;
-        let deleting = false;
-        let tSpeed = 100;
+        setProgress(0.08);
 
-        function runTyping() {
-            const current = phrases[pIdx];
-            if (deleting) {
-                typingEl.textContent = current.substring(0, cIdx - 1);
-                cIdx--;
-                tSpeed = 50;
-            } else {
-                typingEl.textContent = current.substring(0, cIdx + 1);
-                cIdx++;
-                tSpeed = 100;
-            }
-
-            if (!deleting && cIdx === current.length) {
-                tSpeed = 2500; // Pause at end
-                deleting = true;
-            } else if (deleting && cIdx === 0) {
-                deleting = false;
-                pIdx = (pIdx + 1) % phrases.length;
-                tSpeed = 500;
-            }
-            setTimeout(runTyping, tSpeed);
+        // Task 1: Fonts ready
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(bump).catch(bump);
+        } else {
+            bump();
         }
-        if(typingEl) runTyping();
 
-        // --- 9. DISCORD-INSPIRED: Reveal-Title + Glow Lines on Section Headings ---
-        document.querySelectorAll('section:not(#hero) h2').forEach(h2 => {
-            if (h2.closest('.glass-panel') || h2.closest('.interactive-card')) return;
-            if (h2.classList.contains('animate-float')) return;
-            h2.classList.add('reveal-title');
-            const line = document.createElement('div');
-            line.className = 'glow-line';
-            if (h2.closest('.text-center') || (h2.parentElement && h2.parentElement.classList.contains('text-center'))) {
-                line.classList.add('center');
-            }
-            h2.insertAdjacentElement('afterend', line);
+        // Task 2: Window load
+        if (document.readyState === 'complete') {
+            bump();
+        } else {
+            window.addEventListener('load', bump, { once: true });
+        }
+
+        // Tasks 3..N: Preload key portfolio imagery for real progress feedback
+        criticalAssets.forEach((src) => {
+            const img = new Image();
+            img.onload = bump;
+            img.onerror = bump;
+            img.src = src;
         });
 
-        const titleObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('active');
-                    const line = entry.target.nextElementSibling;
-                    if (line && line.classList.contains('glow-line')) {
-                        setTimeout(() => line.classList.add('visible'), 400);
-                    }
+        // Safety cap so slow networks never trap the user on the loader
+        schedule(() => {
+            if (!finished) {
+                finished = true;
+                setProgress(1);
+                onDone();
+            }
+        }, 2000);
+    }
+
+    /* ----------------------------------------------------------------------
+       3-Second Opening Choreography
+       0–1s: cover swings open in 3D
+       1–2s: paper pop-up shapes unfold one by one with bounce
+       2–3s: book glides right, headline drops in, menu & buttons appear
+       ---------------------------------------------------------------------- */
+    function runOpeningTimeline() {
+        clearIntroTimers();
+        isIntroActive = true;
+        // 0–1s: Cover swings open in 3D
+        root.setAttribute('data-intro', 'opening');
+
+        // 1–2s: Paper shapes unfold one by one with bounce
+        schedule(() => {
+            if (!isIntroActive) return;
+            root.setAttribute('data-intro', 'unfolding');
+        }, 950);
+
+        // 2–3s: Book moves to right slot, headline words drop in, menu & buttons appear
+        schedule(() => {
+            if (!isIntroActive) return;
+            root.setAttribute('data-intro', 'settling');
+        }, 1950);
+
+        // Complete at 3.0s
+        schedule(() => {
+            if (!isIntroActive) return;
+            finishIntro();
+        }, 3000);
+    }
+
+    function startIntroFlow() {
+        if (prefersReducedMotion) {
+            finishIntro();
+            return;
+        }
+        isIntroActive = true;
+        root.setAttribute('data-intro', 'loading');
+        measureIntroOffsets();
+        trackRealLoadingProgress(() => {
+            if (!isIntroActive) return;
+            // Brief beat so 100% bookmark fill registers visually
+            schedule(() => {
+                if (isIntroActive) runOpeningTimeline();
+            }, 180);
+        });
+    }
+
+    // Boot opening sequence if initial pre-paint check set data-intro="loading"
+    if (root.getAttribute('data-intro') === 'loading') {
+        startIntroFlow();
+    } else {
+        setProgress(1);
+    }
+
+    // Skip button & Escape key
+    skipBtn?.addEventListener('click', finishIntro);
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (isIntroActive) finishIntro();
+            if (siteNav?.classList.contains('is-open')) {
+                siteNav.classList.remove('is-open');
+                menuToggle?.setAttribute('aria-expanded', 'false');
+            }
+        }
+    });
+
+    // Replay opening animation cleanly from top
+    replayBtn?.addEventListener('click', () => {
+        if (prefersReducedMotion) return;
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        turnLeaf?.classList.remove('is-turning');
+        setProgress(0);
+        root.setAttribute('data-intro', 'loading');
+        // Allow layout frame before measuring center offset
+        window.requestAnimationFrame(() => {
+            measureIntroOffsets();
+            // Quick tactile bookmark fill on replay
+            let p = 0.25;
+            setProgress(p);
+            const step = window.setInterval(() => {
+                p += 0.25;
+                setProgress(p);
+                if (p >= 1) {
+                    window.clearInterval(step);
                 }
-            });
-        }, { threshold: 0.2 });
-        document.querySelectorAll('.reveal-title').forEach(el => titleObserver.observe(el));
+            }, 90);
+            isIntroActive = true;
+            schedule(() => {
+                window.clearInterval(step);
+                setProgress(1);
+                runOpeningTimeline();
+            }, 420);
+        });
+    });
 
-        // --- 10. DISCORD-INSPIRED: Stats Counter Animation ---
-        (function() {
-            const statsGrid = document.querySelector('.grid.grid-cols-2.md\\:grid-cols-4');
-            if (!statsGrid) return;
-            let animated = false;
-            const sObs = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting && !animated) {
-                        animated = true;
-                        statsGrid.querySelectorAll('p.text-4xl').forEach(el => {
-                            const original = el.textContent.trim();
-                            const match = original.match(/^0*(\d+)(.*)/);
-                            if (!match) return;
-                            const target = parseInt(match[1]);
-                            const suffix = match[2];
-                            let current = 0;
-                            el.textContent = '00' + suffix;
-                            const timer = setInterval(() => {
-                                current++;
-                                if (current >= target) { current = target; clearInterval(timer); }
-                                el.textContent = current.toString().padStart(2, '0') + suffix;
-                            }, 80);
-                        });
-                    }
-                });
-            }, { threshold: 0.3 });
-            sObs.observe(statsGrid);
-        })();
+    window.addEventListener('resize', () => {
+        if (isIntroActive) {
+            measureIntroOffsets();
+        }
+    });
 
-        // --- 11. DISCORD-INSPIRED: Floating Scroll-to-Top Button ---
-        (function() {
-            const fab = document.getElementById('fab-scroll-top');
-            if (!fab) return;
-            window.addEventListener('scroll', () => {
-                if (window.scrollY > 600) fab.classList.add('visible');
-                else fab.classList.remove('visible');
-            }, { passive: true });
-        })();
+    /* ----------------------------------------------------------------------
+       Subtle Mouse Tilt on the Open 3D Book (transform via CSS custom props)
+       ---------------------------------------------------------------------- */
+    if (finePointer && !prefersReducedMotion && bookTilt) {
+        const baseX = 11;
+        const baseY = -9;
+        let targetX = baseX;
+        let targetY = baseY;
+        let currentX = baseX;
+        let currentY = baseY;
+        let rafId = 0;
 
-        // --- 12. DISCORD-INSPIRED: Parallax Layers ---
-        window.addEventListener('scroll', () => {
-            const scrollY = window.pageYOffset;
-            document.querySelectorAll('.parallax-layer').forEach(layer => {
-                const speed = parseFloat(layer.dataset.speed) || 0;
-                layer.style.transform = 'translate3d(0, ' + (scrollY * speed * 0.05) + 'px, 0)';
-            });
-        }, { passive: true });
+        function animateTilt() {
+            currentX += (targetX - currentX) * 0.1;
+            currentY += (targetY - currentY) * 0.1;
+            root.style.setProperty('--tilt-x', `${currentX.toFixed(2)}deg`);
+            root.style.setProperty('--tilt-y', `${currentY.toFixed(2)}deg`);
 
-        // --- 13. PHASE 2: Mouse-Follow Cursor Glow ---
-        (function() {
-            const glow = document.createElement('div');
-            glow.id = 'cursor-glow';
-            document.body.appendChild(glow);
-            let glowX = 0, glowY = 0, targetGX = 0, targetGY = 0;
-            document.addEventListener('mousemove', (e) => {
-                targetGX = e.clientX; targetGY = e.clientY;
-            });
-            function animateGlow() {
-                glowX += (targetGX - glowX) * 0.08;
-                glowY += (targetGY - glowY) * 0.08;
-                glow.style.transform = `translate3d(${glowX}px, ${glowY}px, 0) translate(-50%, -50%)`;
-                requestAnimationFrame(animateGlow);
+            if (Math.abs(targetX - currentX) > 0.03 || Math.abs(targetY - currentY) > 0.03) {
+                rafId = window.requestAnimationFrame(animateTilt);
+            } else {
+                rafId = 0;
             }
-            animateGlow();
-            // Hide on mobile
-            if (window.innerWidth < 768) glow.style.display = 'none';
-        })();
+        }
 
-        // --- 14. PHASE 2: 3D Tilt Effect on Cards ---
-        (function() {
-            document.querySelectorAll('.interactive-card').forEach(card => {
-                // Add shine overlay
-                const shine = document.createElement('div');
-                shine.className = 'tilt-shine';
-                card.style.position = 'relative';
-                card.appendChild(shine);
+        const hero = document.getElementById('home');
+        hero?.addEventListener('pointermove', (e) => {
+            if (root.getAttribute('data-intro') !== 'ready') return;
+            const nx = e.clientX / window.innerWidth - 0.5;
+            const ny = e.clientY / window.innerHeight - 0.5;
+            targetX = baseX - ny * 11;
+            targetY = baseY + nx * 13;
+            if (!rafId) rafId = window.requestAnimationFrame(animateTilt);
+        });
 
-                card.addEventListener('mousemove', (e) => {
-                    if (window.innerWidth < 768) return;
-                    const rect = card.getBoundingClientRect();
-                    const x = e.clientX - rect.left;
-                    const y = e.clientY - rect.top;
-                    const centerX = rect.width / 2;
-                    const centerY = rect.height / 2;
-                    const rotateX = (y - centerY) / centerY * -4;
-                    const rotateY = (x - centerX) / centerX * 4;
-                    card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
-                    shine.style.setProperty('--shine-x', (x / rect.width * 100) + '%');
-                    shine.style.setProperty('--shine-y', (y / rect.height * 100) + '%');
-                });
-                card.addEventListener('mouseleave', () => {
-                    card.style.transform = '';
-                    card.style.transition = 'transform 0.5s ease';
-                    setTimeout(() => card.style.transition = '', 500);
-                });
-            });
-        })();
+        hero?.addEventListener('pointerleave', () => {
+            targetX = baseX;
+            targetY = baseY;
+            if (!rafId) rafId = window.requestAnimationFrame(animateTilt);
+        });
+    }
 
-        // --- 15. PHASE 2: Staggered Grid Card Reveals ---
-        (function() {
-            const grids = document.querySelectorAll('.grid');
-            grids.forEach(grid => {
-                const children = grid.querySelectorAll('.interactive-card, .group');
-                if (children.length < 2) return;
-                children.forEach(child => child.classList.add('stagger-item'));
-            });
+    /* ----------------------------------------------------------------------
+       Draggable Cut-Paper Stickers (Pointer Events, transform only)
+       ---------------------------------------------------------------------- */
+    const stickers = document.querySelectorAll('.drag-sticker');
+    stickers.forEach((sticker) => {
+        let startX = 0;
+        let startY = 0;
+        let offsetX = 0;
+        let offsetY = 0;
+        let dragging = false;
 
-            // Observe individual items to ensure they animate exactly when scrolled to
-            const staggerObs = new IntersectionObserver((entries) => {
-                let intersectingItems = entries.filter(e => e.isIntersecting);
-                intersectingItems.forEach((entry, i) => {
-                    setTimeout(() => entry.target.classList.add('visible'), i * 150);
-                    staggerObs.unobserve(entry.target);
-                });
-            }, { threshold: 0.1 });
+        sticker.addEventListener('pointerdown', (e) => {
+            if (root.getAttribute('data-intro') !== 'ready') return;
+            dragging = true;
+            startX = e.clientX - offsetX;
+            startY = e.clientY - offsetY;
+            sticker.classList.add('is-dragging');
+            sticker.setPointerCapture?.(e.pointerId);
+        });
 
-            document.querySelectorAll('.stagger-item').forEach(el => staggerObs.observe(el));
-        })();
+        sticker.addEventListener('pointermove', (e) => {
+            if (!dragging) return;
+            offsetX = e.clientX - startX;
+            offsetY = e.clientY - startY;
+            sticker.style.setProperty('--sx', `${Math.round(offsetX)}px`);
+            sticker.style.setProperty('--sy', `${Math.round(offsetY)}px`);
+        });
 
-        // --- 16. PHASE 2: Animated Gradient Border on Featured Project ---
-        (function() {
-            const featured = document.querySelector('.md\\:col-span-2.interactive-card');
-            if (featured) featured.classList.add('gradient-border-animated');
-        })();
+        const endDrag = (e) => {
+            if (!dragging) return;
+            dragging = false;
+            sticker.classList.remove('is-dragging');
+            sticker.releasePointerCapture?.(e.pointerId);
+        };
 
-        // --- 17. PHASE 3: Custom Animated Cursor + Trail ---
-        (function() {
-            if (window.innerWidth < 768 || matchMedia('(pointer: coarse)').matches) return;
-            const cursor = document.createElement('div');
-            cursor.className = 'custom-cursor';
-            document.body.appendChild(cursor);
+        sticker.addEventListener('pointerup', endDrag);
+        sticker.addEventListener('pointercancel', endDrag);
+    });
 
-            // Trail particles
-            const trailCount = 5;
-            const trails = [];
-            for (let i = 0; i < trailCount; i++) {
-                const t = document.createElement('div');
-                t.className = 'cursor-trail';
-                t.style.opacity = (1 - i / trailCount) * 0.4;
-                t.style.width = (6 - i) + 'px';
-                t.style.height = (6 - i) + 'px';
-                document.body.appendChild(t);
-                trails.push({ el: t, x: 0, y: 0 });
-            }
+    /* ----------------------------------------------------------------------
+       "Open my work" → 3D Page Turn into the Projects Section
+       ---------------------------------------------------------------------- */
+    openWorkBtn?.addEventListener('click', () => {
+        const projects = document.getElementById('projects');
+        if (!projects) return;
 
-            let curX = 0, curY = 0, targetCX = 0, targetCY = 0;
-            document.addEventListener('mousemove', e => {
-                targetCX = e.clientX; targetCY = e.clientY;
-            });
+        if (prefersReducedMotion || !turnLeaf) {
+            projects.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+            return;
+        }
 
-            // Hover detection for links/buttons
-            document.addEventListener('mouseover', e => {
-                const target = e.target.closest('a, button, .cta-button, .interactive-card, input, textarea');
-                if (target) cursor.classList.add('hover-active');
-            });
-            document.addEventListener('mouseout', e => {
-                const target = e.target.closest('a, button, .cta-button, .interactive-card, input, textarea');
-                if (target) cursor.classList.remove('hover-active');
-            });
+        // Swing the Chapter 02 page across in 3D, then glide to Projects
+        turnLeaf.classList.add('is-turning');
+        window.setTimeout(() => {
+            projects.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 420);
+    });
 
-            function animateCursor() {
-                curX += (targetCX - curX) * 0.3;
-                curY += (targetCY - curY) * 0.3;
-                cursor.style.transform = `translate3d(${curX}px, ${curY}px, 0) translate(-50%, -50%)`;
+    replayTurnBtn?.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+        window.setTimeout(() => {
+            turnLeaf?.classList.remove('is-turning');
+        }, 280);
+    });
 
-                let prevX = curX, prevY = curY;
-                trails.forEach((t, i) => {
-                    const speed = 0.15 - (i * 0.015);
-                    t.x += (prevX - t.x) * speed;
-                    t.y += (prevY - t.y) * speed;
-                    t.el.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) translate(-50%, -50%)`;
-                    prevX = t.x; prevY = t.y;
-                });
-                requestAnimationFrame(animateCursor);
-            }
-            animateCursor();
-        })();
+    /* ----------------------------------------------------------------------
+       Tilted Black Strip Quick-Jump Spotlight
+       ---------------------------------------------------------------------- */
+    document.querySelectorAll('.strip-item[data-jump]').forEach((item) => {
+        item.addEventListener('click', (e) => {
+            const targetId = item.getAttribute('data-jump');
+            const target = targetId ? document.getElementById(targetId) : null;
+            if (!target) return;
+            e.preventDefault();
+            target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+            target.classList.add('is-spotlight');
+            window.setTimeout(() => target.classList.remove('is-spotlight'), 1200);
+        });
+    });
 
-        // --- 18. PHASE 3: Magnetic CTA Buttons ---
-        (function() {
-            if (window.innerWidth < 768) return;
-            document.querySelectorAll('.cta-button').forEach(btn => {
-                btn.classList.add('magnetic-btn');
-                btn.addEventListener('mousemove', (e) => {
-                    const rect = btn.getBoundingClientRect();
-                    const x = e.clientX - rect.left - rect.width / 2;
-                    const y = e.clientY - rect.top - rect.height / 2;
-                    btn.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px) scale(1.05)`;
-                });
-                btn.addEventListener('mouseleave', () => {
-                    btn.style.transform = '';
-                });
-            });
-        })();
+    /* ----------------------------------------------------------------------
+       Mobile Nav Toggle
+       ---------------------------------------------------------------------- */
+    menuToggle?.addEventListener('click', () => {
+        const isOpen = siteNav?.classList.toggle('is-open');
+        menuToggle.setAttribute('aria-expanded', String(Boolean(isOpen)));
+    });
 
-        // --- 19. PHASE 3: Preloader Loading Percentage ---
-        (function() {
-            const fillBar = document.getElementById('preloader-fill');
-            const percentText = document.getElementById('preloader-percent');
-            const overlay = document.getElementById('preloader');
-            if (!fillBar || !percentText || !overlay) return;
+    siteNav?.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+            siteNav.classList.remove('is-open');
+            menuToggle?.setAttribute('aria-expanded', 'false');
+        });
+    });
 
-            // Override the triggerIdentityPulse to include loading animation
-            const originalTrigger = window.triggerIdentityPulse;
-            window.triggerIdentityPulse = function() {
-                document.body.style.overflow = 'hidden';
-                overlay.style.display = 'flex';
-                setTimeout(() => overlay.classList.add('active'), 10);
-
-                let progress = 0;
-                fillBar.style.width = '0%';
-                const loadInterval = setInterval(() => {
-                    progress += Math.random() * 15 + 5;
-                    if (progress > 100) progress = 100;
-                    fillBar.style.width = progress + '%';
-                    percentText.textContent = Math.floor(progress).toString().padStart(3, '0') + '%';
-                    if (progress >= 100) {
-                        clearInterval(loadInterval);
-                        setTimeout(() => {
-                            overlay.style.opacity = '0';
-                            setTimeout(() => {
-                                overlay.classList.remove('active');
-                                overlay.style.opacity = '1';
-                                overlay.style.display = 'none';
-                                document.body.style.overflow = '';
-                                fillBar.style.width = '0%';
-                                percentText.textContent = '000%';
-                            }, 800);
-                        }, 400);
-                    }
-                }, 120);
-            };
-        })();
-
-        // --- 20. PHASE 3: Hero Text Word Reveal ---
-        (function() {
-            const heroH1 = document.querySelector('#hero h1');
-            if (!heroH1) return;
-            // Use textContent-based approach: wrap each word, preserve child elements
-            const children = heroH1.childNodes;
-            let wordIndex = 0;
-            const fragment = document.createDocumentFragment();
-
-            children.forEach(node => {
-                if (node.nodeType === Node.TEXT_NODE) {
-                    // Split text into words, preserve whitespace
-                    const text = node.textContent;
-                    const parts = text.split(/(\s+)/);
-                    parts.forEach(part => {
-                        if (/^\s+$/.test(part)) {
-                            fragment.appendChild(document.createTextNode(part));
-                        } else if (part.length > 0) {
-                            const span = document.createElement('span');
-                            span.className = 'char-reveal';
-                            span.style.animationDelay = (wordIndex * 0.08) + 's';
-                            span.textContent = part;
-                            fragment.appendChild(span);
-                            wordIndex++;
-                        }
-                    });
-                } else if (node.nodeType === Node.ELEMENT_NODE) {
-                    if (node.tagName === 'BR') {
-                        fragment.appendChild(node.cloneNode());
-                    } else {
-                        // Wrap the entire element (e.g. <span>Future</span>)
-                        const wrapper = node.cloneNode(true);
-                        wrapper.classList.add('char-reveal');
-                        wrapper.style.animationDelay = (wordIndex * 0.08) + 's';
-                        fragment.appendChild(wrapper);
-                        wordIndex++;
-                    }
-                }
-            });
-
-            heroH1.innerHTML = '';
-            heroH1.appendChild(fragment);
-        })();
-
-        // --- 21. PHASE 3: Scroll-Driven Background Color Shifts ---
-        (function() {
-            const sections = document.querySelectorAll('main > section');
-            const bgColors = [
-                '#131313', // hero
-                '#131313', // about
-                '#141418', // skills (slightly blue)
-                '#131315', // community (slight purple)
-                '#111113', // stats (deeper)
-                '#131313', // projects
-                '#121214', // proof of work
-                '#131318', // certificates (deeper blue)
-                '#0f0f0f', // contact (darkest)
-                '#0a0a0a', // giant statement
-            ];
-            const scrollBGObs = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        const idx = Array.from(sections).indexOf(entry.target);
-                        const color = bgColors[idx] || '#131313';
-                        document.body.style.backgroundColor = color;
-                    }
-                });
-            }, { threshold: 0.3 });
-            sections.forEach(s => scrollBGObs.observe(s));
-        })();
+    /* ----------------------------------------------------------------------
+       Contact Form Feedback
+       ---------------------------------------------------------------------- */
+    contactForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!contactForm.checkValidity()) {
+            contactForm.reportValidity();
+            return;
+        }
+        const nameInput = document.getElementById('contact-name');
+        const sender = nameInput?.value?.trim() || 'friend';
+        if (formStatus) {
+            formStatus.textContent = `Stamped! Thanks, ${sender} — reach out directly on LinkedIn or GitHub for the fastest reply.`;
+        }
+        contactForm.reset();
+    });
+})();
