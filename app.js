@@ -265,7 +265,7 @@
                 image: p.image,
                 imageAlt: p.imageAlt,
                 title: p.title,
-                text: `${p.shortSummary} ${p.result}`,
+                text: `${p.shortSummary} Role: ${p.role}.`,
                 target: `#project-${p.id}`,
             });
         });
@@ -388,6 +388,7 @@
 
             const link = el('a', 'page-readmore', 'Read more');
             link.href = page.target;
+            link.addEventListener('click', (e) => launchFromBook(e, page));
 
             const hint = el('p', 'intro-page-hint', 'flip or swipe to explore →');
 
@@ -426,7 +427,115 @@
 
         const link = el('a', 'page-readmore', 'Read more');
         link.href = page.target;
+        link.addEventListener('click', (e) => launchFromBook(e, page));
         container.appendChild(link);
+    }
+
+    /* Showstopper: Pop a cut-paper sheet straight OUT of the book and guide the visitor to the target section/card */
+    let activeFlyEl = null;
+    function launchFromBook(e, page) {
+        const target = document.querySelector(page.target);
+        if (!target) return;
+        e.preventDefault();
+
+        if (prefersReducedMotion || !document.body.animate) {
+            target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+            return;
+        }
+
+        // Clean up any previous flying sheet if clicked twice quickly
+        if (activeFlyEl) {
+            activeFlyEl.remove();
+            activeFlyEl = null;
+        }
+
+        const bookRect = document.getElementById('flipbook-viewport')?.getBoundingClientRect();
+        if (!bookRect) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+
+        // Build crisp flying cut-paper sheet from current page
+        const sheet = el('div', 'fly-sheet');
+        sheet.style.left = `${Math.round(bookRect.left)}px`;
+        sheet.style.top = `${Math.round(bookRect.top)}px`;
+        sheet.style.width = `${Math.round(bookRect.width)}px`;
+        sheet.style.height = `${Math.round(bookRect.height)}px`;
+
+        const topRow = el('div', 'fly-sheet-top');
+        topRow.appendChild(el('span', 'fly-sheet-chip', page.label));
+        topRow.appendChild(el('span', 'fly-sheet-go', 'OPENING →'));
+        sheet.appendChild(topRow);
+
+        if (page.image) {
+            const m = el('div', 'fly-sheet-media');
+            const img = document.createElement('img');
+            img.src = page.image;
+            img.alt = '';
+            m.appendChild(img);
+            sheet.appendChild(m);
+        }
+
+        sheet.appendChild(el('h3', 'fly-sheet-title', page.title));
+        document.body.appendChild(sheet);
+        activeFlyEl = sheet;
+
+        // Tactile recoil on the book itself as the card launches OUT of it!
+        flipbook?.animate(
+            [
+                { transform: 'translate3d(0, 0, 0) scale(1)' },
+                { transform: 'translate3d(0, 7px, 0) scale(0.975)' },
+                { transform: 'translate3d(0, -3px, 0) scale(1.01)' },
+                { transform: 'translate3d(0, 0, 0) scale(1)' },
+            ],
+            { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+
+        // Compute destination offset relative to viewport center where scroll lands
+        const targetIsCard = target.classList.contains('paper-card');
+        const destCenterX = window.innerWidth * 0.5;
+        const destCenterY = window.innerHeight * 0.42;
+        const startCenterX = bookRect.left + bookRect.width * 0.5;
+        const startCenterY = bookRect.top + bookRect.height * 0.5;
+        const flyDx = Math.round(destCenterX - startCenterX);
+        const flyDy = Math.round(destCenterY - startCenterY);
+
+        // Phase 1 (pop UP straight out of the book) -> Phase 2 (swoop into center as page scrolls) -> Phase 3 (stamp fade)
+        const flyAnim = sheet.animate(
+            [
+                { transform: 'translate3d(0, 0, 0) scale(0.94)', opacity: 1, offset: 0 },
+                { transform: 'translate3d(-16px, -46px, 0) scale(1.12)', opacity: 1, offset: 0.28 },
+                { transform: `translate3d(${flyDx}px, ${flyDy}px, 0) scale(0.92)`, opacity: 1, offset: 0.72 },
+                { transform: `translate3d(${flyDx}px, ${flyDy + 18}px, 0) scale(0.76)`, opacity: 0, offset: 1 },
+            ],
+            { duration: 920, easing: 'cubic-bezier(0.22, 0.9, 0.28, 1)', fill: 'forwards' }
+        );
+
+        // Trigger smooth scroll right as the card pops clear of the book
+        window.setTimeout(() => {
+            target.scrollIntoView({ behavior: 'smooth', block: targetIsCard ? 'center' : 'start' });
+        }, 210);
+
+        // Stamp-highlight the destination card/section when the card arrives
+        window.setTimeout(() => {
+            target.classList.add('is-arrived');
+            target.animate(
+                [
+                    { transform: 'translate3d(0, 10px, 0) scale(0.985)' },
+                    { transform: 'translate3d(0, -4px, 0) scale(1.015)' },
+                    { transform: 'translate3d(0, 0, 0) scale(1)' },
+                ],
+                { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+            );
+            window.setTimeout(() => target.classList.remove('is-arrived'), 1100);
+        }, 680);
+
+        flyAnim.finished
+            .catch(() => {})
+            .finally(() => {
+                if (activeFlyEl === sheet) activeFlyEl = null;
+                sheet.remove();
+            });
     }
 
     function updateBookControls() {
@@ -446,17 +555,49 @@
 
     function pulsePageEnter() {
         if (!flipPageCurrent || prefersReducedMotion) return;
-        flipPageCurrent.classList.remove('is-entering');
-        void flipPageCurrent.offsetWidth;
-        flipPageCurrent.classList.add('is-entering');
+        flipPageCurrent.animate(
+            [
+                { opacity: 0.6, transform: 'translate3d(14px, 0, 0) scale(0.97)' },
+                { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+            ],
+            { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
     }
 
+    function recoilBookOnFlip(forward) {
+        if (prefersReducedMotion) return;
+        flipbook?.animate(
+            [
+                { transform: 'translate3d(0, 0, 0)' },
+                { transform: `translate3d(${forward ? '-4px' : '4px'}, 2px, 0)` },
+                { transform: 'translate3d(0, 0, 0)' },
+            ],
+            { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        const tab = flipbook?.querySelector('.flipbook-tab');
+        tab?.animate(
+            [
+                { transform: 'translate3d(0, 0, 0)' },
+                { transform: 'translate3d(0, 8px, 0)' },
+                { transform: 'translate3d(0, 0, 0)' },
+            ],
+            { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+    }
+
+    let activeFlipAnim = null;
     function goToPage(targetIdx) {
-        if (isFlipping) return;
         const clamped = Math.max(0, Math.min(bookPages.length - 1, targetIdx));
         if (clamped === currentPageIdx) return;
 
-        if (prefersReducedMotion || !flipLeaf || !flipLeafFront || !flipLeafBack) {
+        // Cancel any in-flight animation cleanly so rapid Next clicks stay snappy!
+        if (activeFlipAnim) {
+            activeFlipAnim.cancel();
+            activeFlipAnim = null;
+            isFlipping = false;
+        }
+
+        if (prefersReducedMotion || !flipLeaf || !flipLeafFront || !flipLeafBack || !flipLeaf.animate) {
             currentPageIdx = clamped;
             populatePage(flipPageCurrent, currentPageIdx);
             updateBookControls();
@@ -464,27 +605,58 @@
         }
 
         const forward = clamped > currentPageIdx;
+        const departingIdx = currentPageIdx;
+        currentPageIdx = clamped;
         isFlipping = true;
 
-        populatePage(flipLeafFront, currentPageIdx);
+        populatePage(flipLeafFront, departingIdx);
         populateLeafBack(clamped);
         populatePage(flipPageCurrent, clamped);
-        flipShade?.classList.add('is-active');
+        updateBookControls();
+        recoilBookOnFlip(forward);
+        pulsePageEnter();
 
+        // Flat shadow pulse behind turning page
+        flipShade?.animate(
+            [{ opacity: 0 }, { opacity: 0.28, offset: 0.42 }, { opacity: 0 }],
+            { duration: 500, easing: 'ease-out' }
+        );
+
+        // Guaranteed unmistakable 3D WAAPI page peel with lift!
+        flipLeaf.style.opacity = '1';
         flipLeaf.style.transform = '';
-        flipLeaf.className = forward ? 'flip-leaf is-next' : 'flip-leaf is-prev';
-        void flipLeaf.offsetWidth;
-        flipLeaf.classList.add('is-animating');
+        flipLeaf.className = 'flip-leaf';
 
-        window.setTimeout(() => {
-            currentPageIdx = clamped;
-            flipLeaf.className = 'flip-leaf';
-            flipLeaf.style.transform = '';
-            flipShade?.classList.remove('is-active');
-            pulsePageEnter();
-            updateBookControls();
-            isFlipping = false;
-        }, 430);
+        const keyframes = forward
+            ? [
+                  { transform: 'rotateY(0deg) translateZ(2px) scale(1)', offset: 0 },
+                  { transform: 'rotateY(-62deg) translateZ(52px) scale(1.03)', offset: 0.36 },
+                  { transform: 'rotateY(-138deg) translateZ(26px) scale(1.01)', offset: 0.74 },
+                  { transform: 'rotateY(-174deg) translateZ(0px) scale(0.98)', offset: 1 },
+              ]
+            : [
+                  { transform: 'rotateY(-174deg) translateZ(0px) scale(0.98)', offset: 0 },
+                  { transform: 'rotateY(-120deg) translateZ(48px) scale(1.02)', offset: 0.36 },
+                  { transform: 'rotateY(-46deg) translateZ(26px) scale(1.02)', offset: 0.74 },
+                  { transform: 'rotateY(0deg) translateZ(0px) scale(1)', offset: 1 },
+              ];
+
+        const anim = flipLeaf.animate(keyframes, {
+            duration: 500,
+            easing: 'cubic-bezier(0.22, 0.88, 0.3, 1)',
+        });
+        activeFlipAnim = anim;
+
+        anim.finished
+            .catch(() => {})
+            .finally(() => {
+                if (activeFlipAnim === anim) {
+                    activeFlipAnim = null;
+                    flipLeaf.style.opacity = '0';
+                    flipLeaf.style.transform = '';
+                    isFlipping = false;
+                }
+            });
     }
 
     buildBookDots();

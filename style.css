@@ -1694,7 +1694,85 @@ html[data-intro="opening"] .flipbook-column {
 
     .flipbook { padding: 16px 18px 16px 26px; }
     .flipbook-viewport { height: 434px; }
+    .page-media { height: 128px; }
     .section { padding: 52px 0; }
+}
+
+/* ==========================================================================
+   "Read more" Pop-Out Flying Paper Sheet (launches straight out of book!)
+   ========================================================================== */
+
+.fly-sheet {
+    position: fixed;
+    z-index: 450;
+    pointer-events: none;
+    background-color: var(--white);
+    color: var(--black);
+    border: 4px solid var(--black);
+    border-radius: var(--radius);
+    box-shadow: 0 0 0 4px var(--white), 12px 12px 0 var(--black);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+    will-change: transform, opacity;
+}
+
+.fly-sheet-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.fly-sheet-chip {
+    padding: 4px 10px;
+    background-color: var(--yellow);
+    color: var(--black);
+    border: 2px solid var(--black);
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.fly-sheet-go {
+    padding: 4px 10px;
+    background-color: var(--orange);
+    color: var(--white);
+    border: 2px solid var(--black);
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.fly-sheet-media {
+    width: 100%;
+    flex: 1;
+    min-height: 110px;
+    border: 3px solid var(--black);
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: #EEF3FF;
+}
+
+.fly-sheet-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 20%;
+}
+
+.fly-sheet-title {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.is-arrived {
+    outline: 5px solid var(--yellow);
+    outline-offset: 6px;
 }
 
 /* ==========================================================================
