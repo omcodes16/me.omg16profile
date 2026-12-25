@@ -120,7 +120,7 @@
        ---------------------------------------------------------------------- */
     function trackRealLoadingProgress(onDone) {
         const criticalAssets = [
-            './robo-team.png',
+            './om-profile.jpg',
             './jec-resolve-app.png',
             './robo-close-up.png',
             './door-lock.png',
