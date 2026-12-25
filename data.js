@@ -19,16 +19,16 @@ window.PORTFOLIO_DATA = {
             { text: 'for real problems.', color: '' },
         ],
         intro: 'B.Tech CSE student at JEC Jabalpur, building web apps, AI tools and robots.',
-        storyPlaceholder: '[my story]',
+        storyPlaceholder: 'I enjoy turning messy real-world problems into working prototypes — from multilingual AI weather alerts and campus grievance trackers to competition robots built with ESP32 and Python. Along the way, I have led hackathon teams, reached e-Yantra Stage 2 (Top 100 of 1200), won Best in Open Innovation at CodeKumbh 2.0, and stayed active in student tech communities at JEC Jabalpur.',
         photo: './images/profile.jpg',
         resume: './OmGiri_CV.pdf',
         github: 'https://github.com/omcodes16',
         linkedin: 'https://linkedin.com/in/omgirigoswami',
         email: 'omg68649@gmail.com',
         web3formsAccessKey: '', // Add your real Web3Forms access key here
-        musicUrl: '', // Optional: paste your own legal MP3 path (e.g. './audio/song.mp3') to replace the built-in synth loop
-        musicLabel: 'This Love Vibe',
-        musicLink: 'https://open.spotify.com/search/I%20Think%20They%20Call%20This%20Love%20Matthew%20Ifield',
+        musicUrl: '', // Optional: place a licensed MP3 (e.g. './audio/i-think-they-call-this-love.mp3') to override the built-in 6/8 synth loop
+        musicLabel: 'I Think They Call This Love',
+        musicLink: '',
         stickers: ['B.Tech CSE', 'Best in Open Innovation'],
     },
 
@@ -136,14 +136,14 @@ window.PORTFOLIO_DATA = {
     ],
 
     semesters: [
-        { sem: 'Sem 1', status: 'completed', label: 'Done', promptTitle: 'Highlight', note: '[add highlight]' },
-        { sem: 'Sem 2', status: 'completed', label: 'Done', promptTitle: 'Highlight', note: '[add highlight]' },
-        { sem: 'Sem 3', status: 'current', label: 'You are here', promptTitle: 'Highlight', note: '[add highlight]' },
-        { sem: 'Sem 4', status: 'next', label: 'Starting next', promptTitle: 'Goal', note: '[add goal]' },
-        { sem: 'Sem 5', status: 'future', label: 'Planned', promptTitle: 'Goal', note: '[add goal]' },
-        { sem: 'Sem 6', status: 'future', label: 'Planned', promptTitle: 'Goal', note: '[add goal]' },
-        { sem: 'Sem 7', status: 'future', label: 'Planned', promptTitle: 'Goal', note: '[add goal]' },
-        { sem: 'Sem 8', status: 'future', label: 'Planned', promptTitle: 'Goal', note: '[add goal]' },
+        { sem: 'Sem 1', status: 'completed', label: 'Done', promptTitle: 'Highlight', note: 'Built foundations in C/C++, Python, and engineering fundamentals; joined student tech circles.' },
+        { sem: 'Sem 2', status: 'completed', label: 'Done', promptTitle: 'Highlight', note: 'Started shipping full-stack web apps and hardware prototypes, plus volunteering with BuildWithAI.' },
+        { sem: 'Sem 3', status: 'current', label: 'You are here', promptTitle: 'Highlight', note: 'Won Best in Open Innovation (CodeKumbh 2.0), e-Yantra Stage 2 Top 100, Inertia 2.0 Best Innovation, and building WeatherGPT for SIH 2026.' },
+        { sem: 'Sem 4', status: 'next', label: 'Starting next', promptTitle: 'Goal', note: 'Deepen DSA, backend architecture, and deploy more production-ready AI & web tools.' },
+        { sem: 'Sem 5', status: 'future', label: 'Planned', promptTitle: 'Goal', note: 'Contribute to open-source projects and prepare for software engineering internships.' },
+        { sem: 'Sem 6', status: 'future', label: 'Planned', promptTitle: 'Goal', note: 'Target a summer internship and lead an impactful cross-disciplinary robotics or AI build.' },
+        { sem: 'Sem 7', status: 'future', label: 'Planned', promptTitle: 'Goal', note: 'Kick off major capstone project combining embedded systems, cloud APIs, and applied AI.' },
+        { sem: 'Sem 8', status: 'future', label: 'Planned', promptTitle: 'Goal', note: 'Wrap up final thesis/capstone, publish learnings, and transition into full-time engineering.' },
     ],
 
     skills: [

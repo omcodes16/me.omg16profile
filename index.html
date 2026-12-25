@@ -7,15 +7,20 @@
     <title>Om Giri Goswami | B.Tech CSE Portfolio</title>
     <meta name="description"
         content="Portfolio of Om Giri Goswami — B.Tech CSE student at JEC Jabalpur, building web apps, AI tools and robots." />
-    <meta name="theme-color" content="#1F2FB8" />
+    <meta name="theme-color" content="#1C2E8F" />
     <meta property="og:title" content="Om Giri Goswami | B.Tech CSE Portfolio" />
     <meta property="og:description" content="B.Tech CSE student at JEC Jabalpur, building web apps, AI tools and robots." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="./images/profile.jpg" />
+    <meta property="og:url" content="https://omgirigoswami.vercel.app/" />
+    <meta property="og:image" content="https://omgirigoswami.vercel.app/images/profile.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Om Giri Goswami | B.Tech CSE Portfolio" />
+    <meta name="twitter:description" content="B.Tech CSE student at JEC Jabalpur, building web apps, AI tools and robots." />
+    <meta name="twitter:image" content="https://omgirigoswami.vercel.app/images/profile.jpg" />
 
     <!-- Inline flat cut-paper favicon -->
     <link rel="icon" type="image/svg+xml"
-        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231F2FB8'/%3E%3Crect x='14' y='10' width='36' height='44' rx='4' fill='%23FFD13B' stroke='%23FFFDF7' stroke-width='4'/%3E%3Crect x='14' y='10' width='8' height='44' rx='2' fill='%23121218'/%3E%3Crect x='28' y='24' width='14' height='14' fill='%23FF5630'/%3E%3C/svg%3E" />
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231C2E8F'/%3E%3Crect x='14' y='10' width='36' height='44' rx='4' fill='%23F5C84B' stroke='%23FDF9F1' stroke-width='4'/%3E%3Crect x='14' y='10' width='8' height='44' rx='2' fill='%23171720'/%3E%3Crect x='28' y='24' width='14' height='14' fill='%23EC5B3B'/%3E%3C/svg%3E" />
 
     <!-- Fonts: Bricolage Grotesque (main) & Caveat (handwritten) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -24,7 +29,7 @@
         href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Caveat:wght@600;700&display=swap"
         rel="stylesheet" />
 
-    <link rel="stylesheet" href="./style.css?v=20261225v" />
+    <link rel="stylesheet" href="./style.css?v=20261225x" />
 
     <!-- Pre-paint check: skip intro cleanly on repeat visits or reduced motion -->
     <script>
@@ -390,11 +395,12 @@
 
             <nav class="site-nav" id="site-nav" aria-label="Primary">
                 <span class="nav-pill-indicator" id="nav-pill-indicator" aria-hidden="true"></span>
-                <a href="#about" class="nav-link">About</a>
                 <a href="#projects" class="nav-link">Projects</a>
+                <a href="#about" class="nav-link">About</a>
                 <a href="#skills" class="nav-link">Skills</a>
                 <a href="#achievements" class="nav-link">Achievements</a>
                 <a href="#certificates" class="nav-link">Certificates</a>
+                <a href="#leadership" class="nav-link">Leadership</a>
                 <a href="#contact" class="nav-link">Contact</a>
             </nav>
         </div>
@@ -451,24 +457,20 @@
                             </svg>
                         </a>
 
-                        <!-- Optional vintage ballad synth toggle (off by default) -->
+                        <!-- Optional vintage ballad synth toggle (plays inline, off by default) -->
                         <div class="cassette-group">
                             <button type="button" id="lofi-toggle" class="cassette-btn" aria-pressed="false"
-                                aria-label="Play optional vintage love-vibe synth loop" title="Play optional vintage ballad loop">
+                                aria-label="Play I Think They Call This Love (inline vintage 6/8 synth tribute)"
+                                title="Click to play inline vintage 6/8 ballad loop">
                                 <span class="cassette-window" aria-hidden="true">
                                     <span class="cassette-reel"></span>
                                     <span class="cassette-reel"></span>
                                 </span>
-                                <span class="cassette-label" id="lofi-label">This Love Vibe</span>
+                                <span class="cassette-label" id="lofi-label">I Think They Call This Love</span>
                                 <span class="cassette-eq" aria-hidden="true">
                                     <span></span><span></span><span></span>
                                 </span>
                             </button>
-                            <a id="lofi-ext-link" class="cassette-ext"
-                                href="https://open.spotify.com/search/I%20Think%20They%20Call%20This%20Love%20Matthew%20Ifield"
-                                target="_blank" rel="noopener noreferrer"
-                                aria-label="Listen to I Think They Call This Love on Spotify"
-                                title="Open I Think They Call This Love on Spotify">↗</a>
                         </div>
                     </div>
                 </div>
@@ -603,7 +605,9 @@
                         I'm <strong>Om Giri Goswami</strong>, pursuing <strong>B.Tech CSE</strong> at
                         <strong>Jabalpur Engineering College</strong>, graduating in <strong>2029</strong>.
                     </p>
-                    <p class="story-placeholder">[my story]</p>
+                    <p class="story-body" id="story-text">
+                        I enjoy turning messy real-world problems into working prototypes — from multilingual AI weather alerts and campus grievance trackers to competition robots built with ESP32 and Python. Along the way, I have led hackathon teams, reached e-Yantra Stage 2 (Top 100 of 1200), won Best in Open Innovation at CodeKumbh 2.0, and stayed active in student tech communities at JEC Jabalpur.
+                    </p>
                 </article>
 
                 <div id="about-journey" class="journey-block">
@@ -644,10 +648,10 @@
 
                 <div class="grid-2 proof-photos">
                     <button type="button" class="paper-card card-white photo-card lightbox-trigger"
-                        data-lightbox-src="./winning-moment.png"
+                        data-lightbox-src="./images/winning-moment.jpg"
                         data-lightbox-title="CodeKumbh 2.0 — Winning Moment"
                         data-lightbox-meta="Best in Open Innovation">
-                        <img src="./winning-moment.png" alt="CodeKumbh 2.0 winning moment" loading="lazy" />
+                        <img src="./images/winning-moment.jpg" alt="CodeKumbh 2.0 winning moment" loading="lazy" />
                         <span>CodeKumbh 2.0 — Winning Moment</span>
                     </button>
                     <button type="button" class="paper-card card-white photo-card lightbox-trigger"
@@ -656,6 +660,41 @@
                         data-lightbox-meta="Best in Open Innovation">
                         <img src="./certificate.png" alt="CodeKumbh 2.0 winner certificate" loading="lazy" />
                         <span>CodeKumbh 2.0 — Winner Certificate</span>
+                    </button>
+                </div>
+
+                <div class="gallery-header">
+                    <h3 class="subsection-title">Build &amp; Hackathon Moments</h3>
+                    <span class="gallery-note">Click any photo to view full size</span>
+                </div>
+                <div class="gallery-strip">
+                    <button type="button" class="paper-card card-white gallery-card lightbox-trigger"
+                        data-lightbox-src="./images/codekumbh-team.jpg"
+                        data-lightbox-title="Team at CodeKumbh 2.0"
+                        data-lightbox-meta="JEC Jabalpur · 12–13 March 2026">
+                        <img src="./images/codekumbh-team.jpg" alt="Team standing in front of the CodeKumbh 2.0 banner at JEC Jabalpur" loading="lazy" />
+                        <span>CodeKumbh 2.0 Team</span>
+                    </button>
+                    <button type="button" class="paper-card card-white gallery-card lightbox-trigger"
+                        data-lightbox-src="./images/om-with-robot.jpg"
+                        data-lightbox-title="Om with the RC Racing Robot"
+                        data-lightbox-meta="Inertia 2.0 · Best Innovation">
+                        <img src="./images/om-with-robot.jpg" alt="Om Giri Goswami holding the custom RC Racing Robot" loading="lazy" />
+                        <span>With the RC Robot</span>
+                    </button>
+                    <button type="button" class="paper-card card-white gallery-card lightbox-trigger"
+                        data-lightbox-src="./images/robot-team-road.jpg"
+                        data-lightbox-title="RC Robot Squad — Field Test"
+                        data-lightbox-meta="Campus road test run">
+                        <img src="./images/robot-team-road.jpg" alt="Four team members posing with the RC Racing Robot on campus road" loading="lazy" />
+                        <span>Robotics Team Run</span>
+                    </button>
+                    <button type="button" class="paper-card card-white gallery-card lightbox-trigger"
+                        data-lightbox-src="./images/robot-terrain.jpg"
+                        data-lightbox-title="All-Terrain Test — ESP32 Racer"
+                        data-lightbox-meta="Obstacle & torque check">
+                        <img src="./images/robot-terrain.jpg" alt="Close-up of the ESP32 RC Racing Robot climbing outdoor obstacles" loading="lazy" />
+                        <span>Terrain Test</span>
                     </button>
                 </div>
             </div>
@@ -783,8 +822,8 @@
         </div>
     </div>
 
-    <script src="./data.js?v=20261225m" defer></script>
-    <script src="./app.js?v=20261225v" defer></script>
+    <script src="./data.js?v=20261225w" defer></script>
+    <script src="./app.js?v=20261225w" defer></script>
 </body>
 
 </html>
